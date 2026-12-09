@@ -1,0 +1,642 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Solar hardware product with bilingual copy, technical specifications, and public MMK pricing.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9-]+$",
+          "description": "SEO-friendly URL slug."
+        },
+        "name": {
+          "type": "object",
+          "description": "Bilingual product name map { en, my }."
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Manufacturer or XING TAI model identifier."
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "pattern": "^[a-z0-9-]+$",
+          "description": "Reference ID to categories collection."
+        },
+        "description": {
+          "type": "object",
+          "description": "Bilingual product description map { en, my }."
+        },
+        "price": {
+          "type": "number",
+          "description": "Public unit price in MMK (numeric)."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["MMK"],
+          "maxLength": 8
+        },
+        "specifications": {
+          "type": "object",
+          "description": "Structured electrical and physical specs."
+        },
+        "warranty": {
+          "type": "object",
+          "description": "Bilingual warranty label map { en, my }."
+        },
+        "images": {
+          "type": "array",
+          "description": "Bounded list (<= 8) of image URLs."
+        },
+        "datasheetUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "bestSeller": {
+          "type": "boolean"
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "availability": {
+          "type": "string",
+          "enum": ["in_stock", "low_stock", "pre_order", "out_of_stock"]
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "name",
+        "model",
+        "categoryId",
+        "description",
+        "price",
+        "currency",
+        "specifications",
+        "warranty",
+        "images",
+        "datasheetUrl",
+        "featured",
+        "bestSeller",
+        "published",
+        "availability",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Product catalog category definition.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "object"
+        },
+        "description": {
+          "type": "object"
+        },
+        "image": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "name",
+        "description",
+        "image",
+        "sortOrder",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Private customer quotation, installation, or contact request containing PII (admin-readable only).",
+      "type": "object",
+      "properties": {
+        "referenceNumber": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40,
+          "pattern": "^XT-[0-9]{6}-[A-Z0-9]{4,8}$"
+        },
+        "inquiryType": {
+          "type": "string",
+          "enum": ["product_quote", "system_quote", "installation", "general_contact"]
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 30,
+          "pattern": "^[0-9+\\-\\s()]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "cityTownship": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "productId": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "productName": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "productModel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "requiredService": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "estimatedCapacity": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "attachmentUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "attachmentName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "contacted", "quoted", "approved", "completed", "cancelled"]
+        },
+        "adminNotes": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "quotedAmountMMK": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "referenceNumber",
+        "inquiryType",
+        "customerName",
+        "phone",
+        "email",
+        "cityTownship",
+        "productId",
+        "productName",
+        "productModel",
+        "quantity",
+        "requiredService",
+        "estimatedCapacity",
+        "message",
+        "attachmentUrl",
+        "attachmentName",
+        "status",
+        "adminNotes",
+        "quotedAmountMMK",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Completed solar installation project in portfolio.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "title": { "type": "object" },
+        "location": { "type": "object" },
+        "capacity": { "type": "string", "maxLength": 60 },
+        "category": {
+          "type": "string",
+          "enum": ["residential", "commercial", "industrial", "off_grid", "hybrid", "backup"]
+        },
+        "description": { "type": "object" },
+        "metrics": { "type": "object" },
+        "installationDate": { "type": "string", "maxLength": 40 },
+        "coverImage": { "type": "string", "maxLength": 500 },
+        "gallery": { "type": "array" },
+        "featured": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "slug",
+        "title",
+        "location",
+        "capacity",
+        "category",
+        "description",
+        "metrics",
+        "installationDate",
+        "coverImage",
+        "gallery",
+        "featured",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Service": {
+      "title": "Service",
+      "description": "Solar engineering, installation, repair, or support service page.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "title": { "type": "object" },
+        "summary": { "type": "object" },
+        "description": { "type": "object" },
+        "highlightsEn": { "type": "array" },
+        "highlightsMy": { "type": "array" },
+        "image": { "type": "string", "maxLength": 500 },
+        "sortOrder": { "type": "number" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "slug",
+        "title",
+        "summary",
+        "description",
+        "highlightsEn",
+        "highlightsMy",
+        "image",
+        "sortOrder",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Solution": {
+      "title": "Solution",
+      "description": "Dedicated solar architecture solution page (Residential, Commercial, Industrial, Off-Grid, Hybrid, Backup).",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "title": { "type": "object" },
+        "summary": { "type": "object" },
+        "introduction": { "type": "object" },
+        "benefitsEn": { "type": "array" },
+        "benefitsMy": { "type": "array" },
+        "typicalConfig": { "type": "object" },
+        "recommendedProductIds": { "type": "array" },
+        "relatedServiceSlugs": { "type": "array" },
+        "image": { "type": "string", "maxLength": 500 },
+        "sortOrder": { "type": "number" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "slug",
+        "title",
+        "summary",
+        "introduction",
+        "benefitsEn",
+        "benefitsMy",
+        "typicalConfig",
+        "recommendedProductIds",
+        "relatedServiceSlugs",
+        "image",
+        "sortOrder",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Article": {
+      "title": "Article",
+      "description": "Bilingual news update or technical solar guide.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "category": { "type": "string", "maxLength": 60 },
+        "title": { "type": "object" },
+        "excerpt": { "type": "object" },
+        "content": { "type": "object" },
+        "featuredImage": { "type": "string", "maxLength": 500 },
+        "publishedDate": { "type": "string", "maxLength": 40 },
+        "seoTitle": { "type": "string", "maxLength": 160 },
+        "seoDescription": { "type": "string", "maxLength": 320 },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "slug",
+        "category",
+        "title",
+        "excerpt",
+        "content",
+        "featuredImage",
+        "publishedDate",
+        "seoTitle",
+        "seoDescription",
+        "status",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Faq": {
+      "title": "Faq",
+      "description": "Bilingual frequently asked question item.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "maxLength": 60 },
+        "question": { "type": "object" },
+        "answer": { "type": "object" },
+        "sortOrder": { "type": "number" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["category", "question", "answer", "sortOrder", "published", "createdAt", "updatedAt"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Verified customer testimonial.",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string", "maxLength": 120 },
+        "roleOrg": { "type": "object" },
+        "location": { "type": "object" },
+        "systemInstalled": { "type": "string", "maxLength": 120 },
+        "quote": { "type": "object" },
+        "rating": { "type": "number" },
+        "sortOrder": { "type": "number" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "customerName",
+        "roleOrg",
+        "location",
+        "systemInstalled",
+        "quote",
+        "rating",
+        "sortOrder",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Banner": {
+      "title": "Banner",
+      "description": "Homepage hero banner slide.",
+      "type": "object",
+      "properties": {
+        "kicker": { "type": "object" },
+        "headline": { "type": "object" },
+        "subtitle": { "type": "object" },
+        "ctaLabel": { "type": "object" },
+        "ctaLink": { "type": "string", "maxLength": 200 },
+        "secondaryLabel": { "type": "object" },
+        "secondaryLink": { "type": "string", "maxLength": 200 },
+        "image": { "type": "string", "maxLength": 500 },
+        "sortOrder": { "type": "number" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "kicker",
+        "headline",
+        "subtitle",
+        "ctaLabel",
+        "ctaLink",
+        "secondaryLabel",
+        "secondaryLink",
+        "image",
+        "sortOrder",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Download": {
+      "title": "Download",
+      "description": "Downloadable PDF document (datasheet, manual, warranty, guide, catalog).",
+      "type": "object",
+      "properties": {
+        "title": { "type": "object" },
+        "description": { "type": "object" },
+        "resourceType": {
+          "type": "string",
+          "enum": ["datasheet", "manual", "warranty", "guide", "catalog"]
+        },
+        "fileUrl": { "type": "string", "maxLength": 500 },
+        "fileName": { "type": "string", "maxLength": 180 },
+        "fileSizeLabel": { "type": "string", "maxLength": 40 },
+        "productId": { "type": "string", "maxLength": 120 },
+        "productName": { "type": "string", "maxLength": 160 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "description",
+        "resourceType",
+        "fileUrl",
+        "fileName",
+        "fileSizeLabel",
+        "productId",
+        "productName",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Public company profile, contact info, social links, editable homepage sections, about page, and SEO settings.",
+      "type": "object",
+      "properties": {
+        "companyName": { "type": "object" },
+        "tagline": { "type": "object" },
+        "address": { "type": "object" },
+        "phones": { "type": "array" },
+        "email": { "type": "string", "maxLength": 160 },
+        "businessHours": { "type": "object" },
+        "logoUrl": { "type": "string", "maxLength": 500 },
+        "social": { "type": "object" },
+        "defaultLanguage": { "type": "string", "enum": ["en", "my"] },
+        "seo": { "type": "object" },
+        "homepage": { "type": "object" },
+        "about": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "companyName",
+        "tagline",
+        "address",
+        "phones",
+        "email",
+        "businessHours",
+        "logoUrl",
+        "social",
+        "defaultLanguage",
+        "seo",
+        "homepage",
+        "about",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Single verified main administrator registry record (locked from public access).",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["main_admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Solar product catalog with public pricing."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Solar product categories."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Private customer quotation and contact inquiries."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Completed solar installation portfolio projects."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/Service" },
+      "description": "Solar engineering and installation services."
+    },
+    "/solutions/{solutionId}": {
+      "schema": { "$ref": "#/entities/Solution" },
+      "description": "Solar system solution architecture pages."
+    },
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "Bilingual news and technical articles."
+    },
+    "/faqs/{faqId}": {
+      "schema": { "$ref": "#/entities/Faq" },
+      "description": "Bilingual frequently asked questions."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Verified customer testimonials."
+    },
+    "/banners/{bannerId}": {
+      "schema": { "$ref": "#/entities/Banner" },
+      "description": "Homepage hero banner slides."
+    },
+    "/downloads/{downloadId}": {
+      "schema": { "$ref": "#/entities/Download" },
+      "description": "Downloadable datasheets, manuals, warranties, and catalogs."
+    },
+    "/siteSettings/{docId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Public site configuration and editable page sections (doc ID: main)."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Single verified main administrator lookup table."
+    }
+  }
+}

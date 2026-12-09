@@ -1,0 +1,8 @@
+{
+  "name": "XING TAI Solar Service Center",
+  "description": "Bilingual corporate solar energy website, live product catalog with public MMK pricing, solar calculators, quotation request system, and admin CMS for XING TAI Solar Service Center in Myitkyina, Myanmar.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
