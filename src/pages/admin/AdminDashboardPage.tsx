@@ -28,21 +28,8 @@ import { AdminPopupsModule } from './AdminPopupsModule';
 import { AdminCmsModule } from './AdminCmsModule';
 import { AdminSettingsModule } from './AdminSettingsModule';
 import {
+  fetchAdminBootstrap,
   getPopupCampaignScheduleState,
-  listArticles,
-  listBanners,
-  listCategories,
-  listDownloads,
-  listFaqs,
-  listInquiries,
-  listJobApplications,
-  listJobPositions,
-  listPopupCampaigns,
-  listProducts,
-  listProjects,
-  listReviews,
-  listServices,
-  listSolutions,
   publishMissingStarterJobPositions,
   publishMissingStarterProducts,
   publishMissingStarterProjects,
@@ -110,36 +97,22 @@ export function AdminDashboardPage() {
     if (!user || !isAdmin) return;
     setLoading(true);
     try {
-      const [prods, cats, inqs, bans, sols, srvs, prjs, arts, fq, rev, dls, jobs, apps, popups] = await Promise.all([
-        listProducts(false),
-        listCategories(false),
-        listInquiries(),
-        listBanners(false),
-        listSolutions(false),
-        listServices(false),
-        listProjects(false),
-        listArticles(false),
-        listFaqs(false),
-        listReviews(false),
-        listDownloads(false),
-        listJobPositions(false),
-        listJobApplications(),
-        listPopupCampaigns(false),
-      ]);
-      setProducts(prods);
-      setCategories(cats);
-      setInquiries(inqs);
-      setBanners(bans);
-      setSolutions(sols);
-      setServices(srvs);
-      setProjects(prjs);
-      setArticles(arts);
-      setFaqs(fq);
-      setReviews(rev);
-      setDownloads(dls);
-      setJobPositions(jobs);
-      setJobApplications(apps);
-      setPopupCampaigns(popups);
+      const data = await fetchAdminBootstrap();
+      setProducts(data.products);
+      setCategories(data.categories);
+      setInquiries(data.inquiries);
+      setBanners(data.banners);
+      setSolutions(data.solutions);
+      setServices(data.services);
+      setProjects(data.projects);
+      setArticles(data.articles);
+      setFaqs(data.faqs);
+      setReviews(data.reviews);
+      setDownloads(data.downloads);
+      setJobPositions(data.jobPositions);
+      setJobApplications(data.jobApplications);
+      setPopupCampaigns(data.popupCampaigns);
+      setNotice((prev) => (prev?.type === 'err' ? null : prev));
       await refreshNavData();
     } catch (err) {
       setNotice({

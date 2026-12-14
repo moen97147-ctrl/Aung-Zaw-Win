@@ -532,18 +532,7 @@ function normalizeLegacyDownload(dl: DownloadItem): DownloadItem {
 // PUBLIC & ADMIN READS
 // ============================================================================
 
-export async function listProducts(onlyPublished = true): Promise<Product[]> {
-  const rows = await fetchCollection<Product>(
-    'products',
-    onlyPublished,
-    onlyPublished ? SEED_PRODUCTS.map((p) => ({ ...p, createdAt: null, updatedAt: null })) : null
-  );
-  const normalized = rows.map(normalizeLegacyProduct);
-
-  if (!onlyPublished) {
-    return sortByOrder(normalized);
-  }
-
+function processPublicProducts(normalized: Product[]): Product[] {
   const has640W = normalized.some((p) => p.id === REPLACEMENT_640W_PRODUCT_ID);
   const replacement640 = SEED_PRODUCT_BY_ID.get(REPLACEMENT_640W_PRODUCT_ID);
   const has400Ah = normalized.some((p) => p.id === REPLACEMENT_400AH_PRODUCT_ID);
@@ -573,6 +562,121 @@ export async function listProducts(onlyPublished = true): Promise<Product[]> {
   }
 
   return sortByOrder(filtered);
+}
+
+export async function listProducts(onlyPublished = true): Promise<Product[]> {
+  const rows = await fetchCollection<Product>(
+    'products',
+    onlyPublished,
+    onlyPublished ? SEED_PRODUCTS.map((p) => ({ ...p, createdAt: null, updatedAt: null })) : null
+  );
+  const normalized = rows.map(normalizeLegacyProduct);
+  return onlyPublished ? processPublicProducts(normalized) : sortByOrder(normalized);
+}
+
+export interface PublicHomeBootstrap {
+  banners: BannerSlide[];
+  categories: Category[];
+  products: Product[];
+  solutions: SolutionItem[];
+  services: ServiceItem[];
+  projects: Project[];
+  reviews: ReviewItem[];
+  articles: Article[];
+  faqs: FaqItem[];
+}
+
+export async function fetchPublicHomeBootstrap(): Promise<PublicHomeBootstrap> {
+  try {
+    const res = await apiRequest<Partial<PublicHomeBootstrap>>('/api/public/bootstrap');
+    return {
+      banners: sortByOrder((res.banners || []).map(normalizeLegacyBanner)),
+      categories: sortByOrder((res.categories || []).map(normalizeLegacyCategory)),
+      products: processPublicProducts((res.products || []).map(normalizeLegacyProduct)),
+      solutions: sortByOrder((res.solutions || []).map(normalizeLegacySolution)),
+      services: sortByOrder((res.services || []).map(normalizeLegacyService)),
+      projects: (res.projects || [])
+        .map(normalizeLegacyProject)
+        .sort((a, b) => (b.installationDate || '').localeCompare(a.installationDate || '')),
+      reviews: sortByOrder((res.reviews || []).map(normalizeLegacyReview)),
+      articles: (res.articles || [])
+        .map(normalizeLegacyArticle)
+        .sort((a, b) => (b.publishedDate || '').localeCompare(a.publishedDate || '')),
+      faqs: sortByOrder((res.faqs || []).map(normalizeLegacyFaq)),
+    };
+  } catch (err) {
+    if (isBackendUnavailableError(err)) {
+      return {
+        banners: sortByOrder(DEFAULT_HERO_BANNERS.map((b) => ({ ...b, createdAt: null, updatedAt: null }))),
+        categories: sortByOrder(SEED_CATEGORIES.map((c) => ({ ...c, createdAt: null, updatedAt: null }))),
+        products: processPublicProducts(
+          SEED_PRODUCTS.map((p) => ({ ...p, createdAt: null, updatedAt: null }))
+        ),
+        solutions: sortByOrder(SEED_SOLUTIONS.map((s) => ({ ...s, createdAt: null, updatedAt: null }))),
+        services: sortByOrder(SEED_SERVICES.map((s) => ({ ...s, createdAt: null, updatedAt: null }))),
+        projects: SEED_PROJECTS.map((p) => ({ ...p, createdAt: null, updatedAt: null })).sort((a, b) =>
+          (b.installationDate || '').localeCompare(a.installationDate || '')
+        ),
+        reviews: sortByOrder(SEED_REVIEWS.map((r) => ({ ...r, createdAt: null, updatedAt: null }))),
+        articles: SEED_ARTICLES.map((a) => ({ ...a, createdAt: null, updatedAt: null })).sort((a, b) =>
+          (b.publishedDate || '').localeCompare(a.publishedDate || '')
+        ),
+        faqs: sortByOrder(SEED_FAQS.map((f) => ({ ...f, createdAt: null, updatedAt: null }))),
+      };
+    }
+    throw err;
+  }
+}
+
+export interface AdminBootstrapData {
+  products: Product[];
+  categories: Category[];
+  inquiries: Inquiry[];
+  banners: BannerSlide[];
+  solutions: SolutionItem[];
+  services: ServiceItem[];
+  projects: Project[];
+  articles: Article[];
+  faqs: FaqItem[];
+  reviews: ReviewItem[];
+  downloads: DownloadItem[];
+  jobPositions: JobPosition[];
+  jobApplications: JobApplication[];
+  popupCampaigns: PopupCampaign[];
+}
+
+export async function fetchAdminBootstrap(): Promise<AdminBootstrapData> {
+  const res = await apiRequest<Partial<AdminBootstrapData>>('/api/admin/bootstrap');
+  return {
+    products: sortByOrder((res.products || []).map(normalizeLegacyProduct)),
+    categories: sortByOrder((res.categories || []).map(normalizeLegacyCategory)),
+    inquiries: (res.inquiries || []).sort(
+      (a, b) => toTimestampMillis(b.createdAt) - toTimestampMillis(a.createdAt)
+    ),
+    banners: sortByOrder((res.banners || []).map(normalizeLegacyBanner)),
+    solutions: sortByOrder((res.solutions || []).map(normalizeLegacySolution)),
+    services: sortByOrder((res.services || []).map(normalizeLegacyService)),
+    projects: (res.projects || [])
+      .map(normalizeLegacyProject)
+      .sort((a, b) => (b.installationDate || '').localeCompare(a.installationDate || '')),
+    articles: (res.articles || [])
+      .map(normalizeLegacyArticle)
+      .sort((a, b) => (b.publishedDate || '').localeCompare(a.publishedDate || '')),
+    faqs: sortByOrder((res.faqs || []).map(normalizeLegacyFaq)),
+    reviews: sortByOrder((res.reviews || []).map(normalizeLegacyReview)),
+    downloads: (res.downloads || []).map(normalizeLegacyDownload),
+    jobPositions: (res.jobPositions || []).sort(
+      (a, b) => toTimestampMillis(b.createdAt) - toTimestampMillis(a.createdAt)
+    ),
+    jobApplications: (res.jobApplications || []).sort(
+      (a, b) => toTimestampMillis(b.submittedAt) - toTimestampMillis(a.submittedAt)
+    ),
+    popupCampaigns: (res.popupCampaigns || []).sort((a, b) => {
+      const orderDiff = (a.sortOrder ?? 999) - (b.sortOrder ?? 999);
+      if (orderDiff !== 0) return orderDiff;
+      return toTimestampMillis(b.updatedAt) - toTimestampMillis(a.updatedAt);
+    }),
+  };
 }
 
 export async function getProductBySlug(slug: string, allowDraft = false): Promise<Product | null> {

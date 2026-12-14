@@ -26,17 +26,7 @@ import {
   XING_TAI_MAPS_URL,
 } from '../data/seedData';
 import { getLocalized } from '../lib/format';
-import {
-  listArticles,
-  listBanners,
-  listCategories,
-  listFaqs,
-  listProducts,
-  listProjects,
-  listReviews,
-  listServices,
-  listSolutions,
-} from '../services/api';
+import { fetchPublicHomeBootstrap } from '../services/api';
 import type {
   Article,
   BannerSlide,
@@ -110,48 +100,26 @@ export function HomePage() {
   useEffect(() => {
     let active = true;
     async function loadAll() {
-      const results = await Promise.allSettled([
-        listBanners(true),
-        listCategories(true),
-        listProducts(true),
-        listSolutions(true),
-        listServices(true),
-        listProjects(true),
-        listReviews(true),
-        listArticles(true),
-        listFaqs(true),
-      ]);
-      if (!active) return;
+      try {
+        const data = await fetchPublicHomeBootstrap();
+        if (!active) return;
 
-      if (results[0].status === 'fulfilled' && results[0].value.length > 0) {
-        setBanners(results[0].value);
-      }
-      if (results[1].status === 'fulfilled' && results[1].value.length > 0) {
-        setCategories(results[1].value);
-      }
-      if (results[2].status === 'fulfilled') {
-        setProducts(results[2].value);
-      }
-      setProductsLoading(false);
-
-      if (results[3].status === 'fulfilled' && results[3].value.length > 0) {
-        setSolutions(results[3].value);
-      }
-      if (results[4].status === 'fulfilled' && results[4].value.length > 0) {
-        setServices(results[4].value);
-      }
-      if (results[5].status === 'fulfilled' && results[5].value.length > 0) {
-        setProjects(results[5].value);
-      }
-      if (results[6].status === 'fulfilled' && results[6].value.length > 0) {
-        setReviews(results[6].value);
-      }
-      if (results[7].status === 'fulfilled' && results[7].value.length > 0) {
-        setArticles(results[7].value);
-      }
-      if (results[8].status === 'fulfilled' && results[8].value.length > 0) {
-        setFaqs(results[8].value);
-        setOpenFaqId(results[8].value[0].id);
+        if (data.banners.length > 0) setBanners(data.banners);
+        if (data.categories.length > 0) setCategories(data.categories);
+        setProducts(data.products);
+        if (data.solutions.length > 0) setSolutions(data.solutions);
+        if (data.services.length > 0) setServices(data.services);
+        if (data.projects.length > 0) setProjects(data.projects);
+        if (data.reviews.length > 0) setReviews(data.reviews);
+        if (data.articles.length > 0) setArticles(data.articles);
+        if (data.faqs.length > 0) {
+          setFaqs(data.faqs);
+          setOpenFaqId(data.faqs[0].id);
+        }
+      } catch {
+        // keep initial starter defaults if server is temporarily unreachable
+      } finally {
+        if (active) setProductsLoading(false);
       }
     }
     void loadAll();

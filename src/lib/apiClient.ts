@@ -85,6 +85,13 @@ export async function apiRequest<T>(
 
   const contentType = (res.headers.get('content-type') || '').toLowerCase();
   if (!contentType.includes('application/json')) {
+    if (res.status >= 500 || res.status === 429) {
+      throw new ApiError(
+        `Server is temporarily busy (HTTP ${res.status}). Please click Refresh and try again.`,
+        res.status,
+        'SERVER_BUSY'
+      );
+    }
     // Inside local Vite preview without PHP, /api/* returns HTML (index.html) or 404
     throw new BackendUnavailableError();
   }
@@ -135,6 +142,16 @@ export function uploadFormDataWithProgress<T>(
     xhr.onload = () => {
       const ct = (xhr.getResponseHeader('content-type') || '').toLowerCase();
       if (!ct.includes('application/json')) {
+        if (xhr.status >= 500 || xhr.status === 429) {
+          reject(
+            new ApiError(
+              `Server is temporarily busy (HTTP ${xhr.status}). Please try again.`,
+              xhr.status,
+              'SERVER_BUSY'
+            )
+          );
+          return;
+        }
         reject(new BackendUnavailableError());
         return;
       }

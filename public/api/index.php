@@ -454,6 +454,30 @@ function hydrateRow(string $colName, array $row): array
     return $data;
 }
 
+function fetchCollectionItems(PDO $pdo, string $colName, bool $includeDrafts): array
+{
+    $table = COLLECTION_TABLE_MAP[$colName] ?? null;
+    if (!$table) {
+        return [];
+    }
+    if ($colName === 'popupCampaigns') {
+        $sql = $includeDrafts
+            ? 'SELECT * FROM `popup_campaigns` ORDER BY sort_order ASC, updated_at DESC LIMIT 100'
+            : 'SELECT * FROM `popup_campaigns` WHERE published = 1 AND enabled = 1 ORDER BY sort_order ASC, updated_at DESC LIMIT 30';
+    } elseif ($colName === 'inquiries') {
+        $sql = 'SELECT * FROM `inquiries` ORDER BY created_at DESC LIMIT 300';
+    } elseif ($colName === 'jobApplications') {
+        $sql = 'SELECT * FROM `job_applications` ORDER BY submitted_at DESC LIMIT 300';
+    } else {
+        $sql = $includeDrafts
+            ? "SELECT * FROM `{$table}` ORDER BY sort_order ASC, created_at DESC LIMIT 250"
+            : "SELECT * FROM `{$table}` WHERE published = 1 ORDER BY sort_order ASC, created_at DESC LIMIT 250";
+    }
+
+    $rows = $pdo->query($sql)->fetchAll();
+    return array_map(static fn(array $r) => hydrateRow($colName, $r), $rows);
+}
+
 function upsertCollectionRecord(PDO $pdo, string $colName, string $id, array $payload, bool $isNew): void
 {
     $table = COLLECTION_TABLE_MAP[$colName] ?? null;
@@ -1338,6 +1362,26 @@ try {
         sendJson(200, ['ok' => true, 'count' => $count]);
     }
 
+    // 13b. Single-request bootstrap endpoints (prevents shared hosting concurrent-connection limits)
+    if ($route === 'admin/bootstrap' && $method === 'GET') {
+        requireAdmin($pdo, $CONFIG);
+        $collections = array_keys(COLLECTION_TABLE_MAP);
+        $payload = [];
+        foreach ($collections as $col) {
+            $payload[$col] = fetchCollectionItems($pdo, $col, true);
+        }
+        sendJson(200, $payload);
+    }
+
+    if ($route === 'public/bootstrap' && $method === 'GET') {
+        $publicCols = ['banners', 'categories', 'products', 'solutions', 'services', 'projects', 'reviews', 'articles', 'faqs'];
+        $payload = [];
+        foreach ($publicCols as $col) {
+            $payload[$col] = fetchCollectionItems($pdo, $col, false);
+        }
+        sendJson(200, $payload);
+    }
+
     // 14. Generic Collections CRUD (/api/collection/{name} and /api/collection/{name}/{id})
     if (count($segments) >= 2 && $segments[0] === 'collection') {
         $colName = $segments[1];
@@ -1373,23 +1417,7 @@ try {
                 sendJson(200, ['item' => $row ? hydrateRow($colName, $row) : null]);
             }
 
-            if ($colName === 'popupCampaigns') {
-                $sql = $requestedDrafts
-                    ? 'SELECT * FROM `popup_campaigns` ORDER BY sort_order ASC, updated_at DESC LIMIT 100'
-                    : 'SELECT * FROM `popup_campaigns` WHERE published = 1 AND enabled = 1 ORDER BY sort_order ASC, updated_at DESC LIMIT 30';
-            } elseif ($colName === 'inquiries') {
-                $sql = 'SELECT * FROM `inquiries` ORDER BY created_at DESC LIMIT 300';
-            } elseif ($colName === 'jobApplications') {
-                $sql = 'SELECT * FROM `job_applications` ORDER BY submitted_at DESC LIMIT 300';
-            } else {
-                $sql = $requestedDrafts
-                    ? "SELECT * FROM `{$table}` ORDER BY sort_order ASC, created_at DESC LIMIT 250"
-                    : "SELECT * FROM `{$table}` WHERE published = 1 ORDER BY sort_order ASC, created_at DESC LIMIT 250";
-            }
-
-            $rows = $pdo->query($sql)->fetchAll();
-            $items = array_map(static fn(array $r) => hydrateRow($colName, $r), $rows);
-            sendJson(200, ['items' => $items]);
+            sendJson(200, ['items' => fetchCollectionItems($pdo, $colName, $requestedDrafts)]);
         }
 
         // All collection writes/deletes require Admin
