@@ -886,8 +886,33 @@ export async function deleteInquiryAdmin(inquiryId: string): Promise<void> {
 // VALIDATED FILE UPLOADS (z.com Server Storage)
 // ============================================================================
 
-const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const ALLOWED_INQUIRY_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
+const ALLOWED_IMAGE_TYPES = new Set([
+  'image/jpeg',
+  'image/pjpeg',
+  'image/png',
+  'image/x-png',
+  'image/webp',
+]);
+const ALLOWED_IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp']);
+const ALLOWED_INQUIRY_TYPES = new Set([
+  'image/jpeg',
+  'image/pjpeg',
+  'image/png',
+  'image/x-png',
+  'image/webp',
+  'application/pdf',
+  'application/x-pdf',
+]);
+
+function getLowerExtension(name: string): string {
+  const parts = name.trim().toLowerCase().split('.');
+  return parts.length > 1 ? parts[parts.length - 1] : '';
+}
+
+function isGenericMime(mime: string): boolean {
+  const m = mime.trim().toLowerCase();
+  return m === '' || m === 'application/octet-stream';
+}
 
 export async function uploadStorageFile(
   file: File,
@@ -902,22 +927,34 @@ export async function uploadStorageFile(
     | 'inquiries'
     | 'popups'
 ): Promise<{ url: string; fileName: string }> {
+  const mime = (file.type || '').trim().toLowerCase();
+  const ext = getLowerExtension(file.name);
+
   if (folder === 'downloads') {
-    if (file.type !== 'application/pdf') {
+    const okPdf =
+      mime === 'application/pdf' ||
+      mime === 'application/x-pdf' ||
+      (isGenericMime(mime) && ext === 'pdf');
+    if (!okPdf) {
       throw new Error('Only PDF files are allowed for the Download Center.');
     }
     if (file.size > 15 * 1024 * 1024) {
       throw new Error('PDF file size must not exceed 15 MB.');
     }
   } else if (folder === 'inquiries') {
-    if (!ALLOWED_INQUIRY_TYPES.has(file.type)) {
+    const okInq =
+      ALLOWED_INQUIRY_TYPES.has(mime) ||
+      (isGenericMime(mime) && (ALLOWED_IMAGE_EXTS.has(ext) || ext === 'pdf'));
+    if (!okInq) {
       throw new Error('INVALID_FILE_TYPE');
     }
     if (file.size > 5 * 1024 * 1024) {
       throw new Error('INVALID_FILE_SIZE');
     }
   } else {
-    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+    const okImg =
+      ALLOWED_IMAGE_TYPES.has(mime) || (isGenericMime(mime) && ALLOWED_IMAGE_EXTS.has(ext));
+    if (!okImg) {
       throw new Error('Only JPG, PNG, and WEBP image files are allowed.');
     }
     if (file.size > 5 * 1024 * 1024) {

@@ -577,23 +577,96 @@ function getPrivateSafeRealPath(string $privateBase, string $relativePath): ?str
     return $targetReal;
 }
 
+function normalizeMimeAlias(string $mime): string
+{
+    $m = strtolower(trim($mime));
+    return match ($m) {
+        'image/x-png' => 'image/png',
+        'image/pjpeg', 'image/jpg' => 'image/jpeg',
+        'application/x-pdf' => 'application/pdf',
+        default => $m,
+    };
+}
+
+function detectMagicMime(string $tmpFile): string
+{
+    $fh = @fopen($tmpFile, 'rb');
+    if ($fh === false) {
+        return '';
+    }
+    $head = fread($fh, 16);
+    fclose($fh);
+    if (!is_string($head) || $head === '') {
+        return '';
+    }
+    if (str_starts_with($head, "\x89PNG\r\n\x1A\n")) {
+        return 'image/png';
+    }
+    if (str_starts_with($head, "\xFF\xD8\xFF")) {
+        return 'image/jpeg';
+    }
+    if (strlen($head) >= 12 && str_starts_with($head, 'RIFF') && substr($head, 8, 4) === 'WEBP') {
+        return 'image/webp';
+    }
+    if (str_starts_with($head, '%PDF-')) {
+        return 'application/pdf';
+    }
+    if (str_starts_with($head, "PK\x03\x04")) {
+        return 'application/zip';
+    }
+    if (str_starts_with($head, "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1")) {
+        return 'application/msword';
+    }
+    return '';
+}
+
+function detectValidatedImage(string $tmpFile): ?array
+{
+    if (function_exists('getimagesize')) {
+        $info = @getimagesize($tmpFile);
+        if (is_array($info) && isset($info[2])) {
+            return match ((int) $info[2]) {
+                IMAGETYPE_JPEG => ['mime' => 'image/jpeg', 'ext' => 'jpg'],
+                IMAGETYPE_PNG => ['mime' => 'image/png', 'ext' => 'png'],
+                18 /* IMAGETYPE_WEBP */ => ['mime' => 'image/webp', 'ext' => 'webp'],
+                default => null,
+            };
+        }
+    }
+    $magic = detectMagicMime($tmpFile);
+    return match ($magic) {
+        'image/jpeg' => ['mime' => 'image/jpeg', 'ext' => 'jpg'],
+        'image/png' => ['mime' => 'image/png', 'ext' => 'png'],
+        'image/webp' => ['mime' => 'image/webp', 'ext' => 'webp'],
+        default => null,
+    };
+}
+
 function detectMimeType(string $tmpFile): string
 {
+    $magic = detectMagicMime($tmpFile);
+    if ($magic !== '') {
+        return $magic;
+    }
     if (function_exists('finfo_open')) {
-        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $finfo = @finfo_open(FILEINFO_MIME_TYPE);
         if ($finfo !== false) {
             $mime = finfo_file($finfo, $tmpFile);
             finfo_close($finfo);
-            if (is_string($mime) && $mime !== '') {
-                return $mime;
+            if (is_string($mime) && $mime !== '' && $mime !== 'application/octet-stream') {
+                return normalizeMimeAlias($mime);
             }
         }
     }
     if (function_exists('mime_content_type')) {
-        $mime = mime_content_type($tmpFile);
-        if (is_string($mime) && $mime !== '') {
-            return $mime;
+        $mime = @mime_content_type($tmpFile);
+        if (is_string($mime) && $mime !== '' && $mime !== 'application/octet-stream') {
+            return normalizeMimeAlias($mime);
         }
+    }
+    $img = detectValidatedImage($tmpFile);
+    if ($img !== null) {
+        return $img['mime'];
     }
     return 'application/octet-stream';
 }
@@ -889,49 +962,47 @@ try {
                 sendJson(400, ['error' => 'INVALID_FILE_SIZE', 'message' => 'CV file size must not exceed 5 MB.']);
             }
         } elseif ($folder === 'career-docs') {
-            $allowedExtra = [
-                'pdf' => ['application/pdf'],
-                'doc' => ['application/msword', 'application/octet-stream'],
-                'docx' => [
-                    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                    'application/zip',
-                    'application/octet-stream',
-                ],
-                'jpg' => ['image/jpeg'],
-                'jpeg' => ['image/jpeg'],
-                'png' => ['image/png'],
-                'webp' => ['image/webp'],
-            ];
-            if (!isset($allowedExtra[$ext]) || !in_array($mime, $allowedExtra[$ext], true)) {
-                sendJson(400, ['error' => 'INVALID_EXTRA_TYPE', 'message' => 'Unsupported attachment file type.']);
+            $imgCheck = detectValidatedImage($tmpPath);
+            if ($imgCheck !== null && in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                $mime = $imgCheck['mime'];
+                $ext = $imgCheck['ext'];
+            } else {
+                $allowedExtra = [
+                    'pdf' => ['application/pdf'],
+                    'doc' => ['application/msword', 'application/octet-stream'],
+                    'docx' => [
+                        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                        'application/zip',
+                        'application/octet-stream',
+                    ],
+                ];
+                if (!isset($allowedExtra[$ext]) || !in_array($mime, $allowedExtra[$ext], true)) {
+                    sendJson(400, ['error' => 'INVALID_EXTRA_TYPE', 'message' => 'Unsupported attachment file type.']);
+                }
             }
             if ($size <= 0 || $size > 5 * 1024 * 1024) {
                 sendJson(400, ['error' => 'INVALID_FILE_SIZE', 'message' => 'File size must not exceed 5 MB.']);
             }
         } elseif ($folder === 'inquiries') {
-            $allowedInq = [
-                'pdf' => ['application/pdf'],
-                'jpg' => ['image/jpeg'],
-                'jpeg' => ['image/jpeg'],
-                'png' => ['image/png'],
-                'webp' => ['image/webp'],
-            ];
-            if (!isset($allowedInq[$ext]) || !in_array($mime, $allowedInq[$ext], true)) {
+            $imgCheck = detectValidatedImage($tmpPath);
+            if ($imgCheck !== null && in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                $mime = $imgCheck['mime'];
+                $ext = $imgCheck['ext'];
+            } elseif ($ext === 'pdf' && $mime === 'application/pdf') {
+                // valid PDF
+            } else {
                 sendJson(400, ['error' => 'INVALID_FILE_TYPE', 'message' => 'Only PDF, JPG, PNG, and WEBP files are allowed.']);
             }
             if ($size <= 0 || $size > 5 * 1024 * 1024) {
                 sendJson(400, ['error' => 'INVALID_FILE_SIZE', 'message' => 'File size must not exceed 5 MB.']);
             }
         } else {
-            $allowedImages = [
-                'jpg' => ['image/jpeg'],
-                'jpeg' => ['image/jpeg'],
-                'png' => ['image/png'],
-                'webp' => ['image/webp'],
-            ];
-            if (!isset($allowedImages[$ext]) || !in_array($mime, $allowedImages[$ext], true)) {
+            $imgCheck = detectValidatedImage($tmpPath);
+            if ($imgCheck === null || !in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
                 sendJson(400, ['error' => 'INVALID_FILE_TYPE', 'message' => 'Only JPG, PNG, and WEBP image files are allowed.']);
             }
+            $mime = $imgCheck['mime'];
+            $ext = $imgCheck['ext'];
             if ($size <= 0 || $size > 5 * 1024 * 1024) {
                 sendJson(400, ['error' => 'INVALID_FILE_SIZE', 'message' => 'Image file size must not exceed 5 MB.']);
             }
