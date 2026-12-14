@@ -10,7 +10,7 @@ import { translations, type TranslationDict } from '../i18n/translations';
 import { getSiteSettings, listCategories, listSolutions } from '../services/api';
 import type { Category, Language, SiteSettings, SolutionItem } from '../types/models';
 
-const LANG_KEY = 'xt_solar_lang';
+const LANG_KEY = 'xt_solar_lang_v2';
 const COMPARE_KEY = 'xt_solar_compare_ids';
 export const MAX_COMPARE = 4;
 
@@ -65,9 +65,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Language>(() => {
     try {
       const saved = localStorage.getItem(LANG_KEY);
-      return saved === 'my' ? 'my' : 'en';
+      return saved === 'en' ? 'en' : 'my';
     } catch {
-      return 'en';
+      return 'my';
     }
   });
 
@@ -97,11 +97,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    try {
-      localStorage.setItem(LANG_KEY, lang);
-    } catch {
-      // ignore
-    }
   }, [lang]);
 
   useEffect(() => {
@@ -163,8 +158,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     void refreshNavData();
   }, [refreshSiteSettings, refreshNavData]);
 
-  const setLang = useCallback((l: Language) => setLangState(l), []);
-  const toggleLang = useCallback(() => setLangState((prev) => (prev === 'en' ? 'my' : 'en')), []);
+  const setLang = useCallback((l: Language) => {
+    setLangState(l);
+    try {
+      localStorage.setItem(LANG_KEY, l);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const toggleLang = useCallback(() => {
+    setLangState((prev) => {
+      const next: Language = prev === 'my' ? 'en' : 'my';
+      try {
+        localStorage.setItem(LANG_KEY, next);
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
 
   const signInWithEmail = useCallback(async (email: string, password: string) => {
     const res = await apiRequest<{ token: string; user: AdminUser }>('/api/auth/login', {

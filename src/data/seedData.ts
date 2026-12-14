@@ -136,7 +136,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     whatsapp: 'https://wa.me/959795015853',
     facebook: 'https://www.facebook.com/',
   },
-  defaultLanguage: 'en',
+  defaultLanguage: 'my',
   seo: {
     siteTitle: {
       en: 'XING TAI Solar Service Center – Solar Systems & Catalog Myanmar',

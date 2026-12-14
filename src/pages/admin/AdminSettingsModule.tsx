@@ -178,8 +178,8 @@ export function AdminSettingsModule({ siteSettings, onRefreshSettings }: AdminSe
               onChange={(e) => setDraft({ ...draft, defaultLanguage: e.target.value === 'my' ? 'my' : 'en' })}
               className="w-full rounded-md border border-[#CBD5E1] bg-white px-3 py-2 text-sm"
             >
-              <option value="en">English (EN)</option>
-              <option value="my">Myanmar (မြန်မာ)</option>
+              <option value="my">Myanmar (မြန်မာ) — Primary</option>
+              <option value="en">English (EN) — Secondary</option>
             </select>
           </div>
           <div>
