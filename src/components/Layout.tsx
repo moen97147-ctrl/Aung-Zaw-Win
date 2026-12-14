@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   ChevronDown,
+  ExternalLink,
   GitCompareArrows,
   Globe,
   Mail,
@@ -14,8 +15,10 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
+import { XING_TAI_MAPS_EMBED_URL, XING_TAI_MAPS_URL } from '../data/seedData';
 import { getLocalized } from '../lib/format';
 import { BrandLogo } from './BrandLogo';
+import { PromotionalPopup } from './PromotionalPopup';
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { lang, toggleLang, t, siteSettings, navCategories, navSolutions, compareIds, clearCompare, isAdmin } =
@@ -88,7 +91,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         ref={headerRef}
         className="sticky top-0 z-40 h-16 bg-white/95 backdrop-blur-md border-b border-[#102D50]/10"
       >
-        <div className="max-w-[1380px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-6">
+        <div className="max-w-[1380px] mx-auto h-full px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 lg:gap-6">
           {/* Zone 1: Brand Wordmark */}
           <Link to="/" aria-label="XING TAI Solar Service Center Home" className="shrink-0">
             <BrandLogo logoUrl={siteSettings.logoUrl} />
@@ -266,6 +269,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </Link>
 
             <Link
+              to="/careers"
+              className={`hidden xl:inline whitespace-nowrap shrink-0 py-2 transition-colors hover:text-[#2391FF] ${
+                isActive('/careers') ? 'text-[#2391FF]' : ''
+              }`}
+            >
+              {t.nav.careers}
+            </Link>
+
+            <Link
               to="/contact"
               className={`hidden xl:inline whitespace-nowrap shrink-0 py-2 transition-colors hover:text-[#2391FF] ${
                 isActive('/contact') ? 'text-[#2391FF]' : ''
@@ -303,6 +315,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     <Link to="/news" className="px-3 py-2 rounded-lg hover:bg-[#F5F7FA]">
                       {t.nav.news}
                     </Link>
+                    <Link to="/careers" className="px-3 py-2 rounded-lg hover:bg-[#F5F7FA]">
+                      {t.nav.careers}
+                    </Link>
                     <Link to="/contact" className="px-3 py-2 rounded-lg hover:bg-[#F5F7FA]">
                       {t.nav.contact}
                     </Link>
@@ -313,12 +328,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </nav>
 
           {/* Zone 3: Search, Language Switcher, Primary CTA, Mobile Toggle */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1 min-[400px]:gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setSearchOpen((v) => !v)}
               aria-label={t.common.search}
-              className="h-10 w-10 inline-flex items-center justify-center rounded-lg text-[#102D50]/75 hover:text-[#102D50] hover:bg-[#F5F7FA] transition-colors cursor-pointer"
+              className="h-10 w-9 sm:w-10 inline-flex items-center justify-center rounded-lg text-[#102D50]/75 hover:text-[#102D50] hover:bg-[#F5F7FA] transition-colors cursor-pointer"
             >
               <Search className="w-[18px] h-[18px]" />
             </button>
@@ -327,9 +342,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={toggleLang}
               aria-label="Switch Language"
-              className="h-10 px-2.5 inline-flex items-center gap-1.5 rounded-lg text-xs font-semibold text-[#102D50] hover:bg-[#F5F7FA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="h-10 px-1.5 sm:px-2.5 inline-flex items-center gap-1 sm:gap-1.5 rounded-lg text-[11px] sm:text-xs font-semibold text-[#102D50] hover:bg-[#F5F7FA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Globe className="w-3.5 h-3.5 text-[#2391FF]" />
+              <Globe className="w-3.5 h-3.5 text-[#2391FF] shrink-0" />
               <span>{lang === 'en' ? 'EN / မြန်မာ' : 'မြန်မာ / EN'}</span>
             </button>
 
@@ -417,6 +432,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 { to: '/calculators', label: t.nav.calculators },
                 { to: '/about', label: t.nav.about },
                 { to: '/news', label: t.nav.news },
+                { to: '/careers', label: t.nav.careers },
                 { to: '/contact', label: t.nav.contact },
               ].map((item) => (
                 <Link
@@ -466,15 +482,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Compare Bar (only when user actively selects >= 1 product, non-admin pages) */}
       {compareIds.length > 0 && location.pathname !== '/compare' && (
-        <div className="fixed bottom-4 left-4 z-30 bg-[#102D50] text-white rounded-xl shadow-lg border border-white/10 px-4 py-2.5 flex items-center gap-3">
+        <div className="fixed bottom-3 sm:bottom-4 left-3 right-16 sm:left-4 sm:right-auto z-30 bg-[#102D50] text-white rounded-xl shadow-lg border border-white/10 px-3 sm:px-4 py-2 sm:py-2.5 flex items-center gap-2 sm:gap-3">
           <GitCompareArrows className="w-4 h-4 text-[#2391FF] shrink-0" />
-          <span className="text-xs sm:text-sm font-medium whitespace-nowrap">
+          <span className="text-xs sm:text-sm font-medium min-w-0 truncate">
             {t.catalog.compareTrayTitle}:{' '}
             <span className="font-mono tabular-nums font-semibold">{compareIds.length}/4</span>
           </span>
           <Link
             to="/compare"
-            className="px-3 py-1.5 text-xs font-semibold bg-[#2391FF] hover:bg-[#127CE6] text-white rounded-md whitespace-nowrap transition-colors"
+            className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold bg-[#2391FF] hover:bg-[#127CE6] text-white rounded-md whitespace-nowrap shrink-0 transition-colors"
           >
             {t.nav.compare}
           </Link>
@@ -482,7 +498,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={clearCompare}
             aria-label={t.common.clearAll}
-            className="p-1 text-white/70 hover:text-white cursor-pointer"
+            className="p-1 text-white/70 hover:text-white shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -490,9 +506,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Compact Floating Contact Shortcut (respects mobile sticky cap) */}
-      <div className="fixed bottom-4 right-4 z-30 flex flex-col items-end gap-2">
+      <div className="fixed bottom-3 sm:bottom-4 right-3 sm:right-4 z-30 flex flex-col items-end gap-2">
         {contactFabOpen && (
-          <div className="w-56 bg-white border border-[#102D50]/14 rounded-xl shadow-xl p-2 flex flex-col gap-1 text-sm">
+          <div className="w-[calc(100vw-1.5rem)] max-w-[240px] sm:w-56 bg-white border border-[#102D50]/14 rounded-xl shadow-xl p-2 flex flex-col gap-1 text-sm">
             {siteSettings.phones.map((ph) => (
               <a
                 key={ph}
@@ -556,8 +572,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Professional Corporate Footer */}
-      <footer className="bg-[#102D50] text-white mt-20">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <footer className="bg-[#102D50] text-white mt-14 sm:mt-20">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-20 sm:py-16">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
             {/* Brand Column */}
             <div className="lg:col-span-4 space-y-4">
@@ -629,6 +645,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     {t.nav.news}
                   </Link>
                 </li>
+                <li>
+                  <Link to="/careers" className="hover:text-[#2391FF] transition-colors">
+                    {t.nav.careers}
+                  </Link>
+                </li>
               </ul>
             </div>
 
@@ -637,7 +658,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <h3 className="text-sm font-semibold text-white mb-4">{t.footer.colContact}</h3>
               <div className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-[#2391FF] shrink-0 mt-1" />
-                <span>{getLocalized(siteSettings.address, lang)}</span>
+                <a
+                  href={XING_TAI_MAPS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-[#2391FF] transition-colors"
+                >
+                  {getLocalized(siteSettings.address, lang)}
+                </a>
               </div>
               <div className="flex items-start gap-2.5">
                 <Phone className="w-4 h-4 text-[#2391FF] shrink-0 mt-1" />
@@ -686,11 +714,54 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          <div className="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/55">
+          {/* XING TAI Showroom Google Maps Location */}
+          <div className="mt-10 sm:mt-12 rounded-xl border border-white/12 bg-white/[0.04] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+            <div className="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between gap-4">
+              <div className="space-y-2">
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7CC2FF]">
+                  <MapPin className="w-3.5 h-3.5 text-[#2391FF]" />
+                  <span>{t.footer.mapKicker}</span>
+                </div>
+                <h3 className="text-base sm:text-lg font-bold text-white">
+                  {t.footer.mapTitle}
+                </h3>
+                <p className="text-xs sm:text-sm text-white/75 leading-relaxed">
+                  {getLocalized(siteSettings.address, lang)}
+                </p>
+                <p className="text-xs text-white/55">
+                  {getLocalized(siteSettings.businessHours, lang)}
+                </p>
+              </div>
+              <div>
+                <a
+                  href={XING_TAI_MAPS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#2391FF] hover:bg-[#127CE6] px-4 py-2.5 text-xs font-semibold text-white transition-colors"
+                >
+                  <MapPin className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t.footer.openMaps}</span>
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                </a>
+              </div>
+            </div>
+            <div className="lg:col-span-7 h-52 sm:h-60 lg:h-full min-h-[210px] bg-[#0B203A] border-t lg:border-t-0 lg:border-l border-white/10">
+              <iframe
+                title={t.footer.mapTitle}
+                src={XING_TAI_MAPS_EMBED_URL}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+                className="w-full h-full border-0"
+              />
+            </div>
+          </div>
+
+          <div className="mt-8 sm:mt-10 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/55 text-center sm:text-left">
             <p>
               © {new Date().getFullYear()} {getLocalized(siteSettings.companyName, lang)}. {t.footer.rights}
             </p>
-            <div className="flex items-center gap-5">
+            <div className="flex flex-wrap items-center justify-center gap-5">
               <Link to="/quote" className="hover:text-white transition-colors">
                 {t.nav.getQuote}
               </Link>
@@ -704,6 +775,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </footer>
+
+      <PromotionalPopup />
     </div>
   );
 }

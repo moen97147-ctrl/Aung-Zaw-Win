@@ -4,7 +4,7 @@ import { Calendar, MapPin, X } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { ASSETS, SEED_PROJECTS } from '../data/seedData';
 import { getLocalized } from '../lib/format';
-import { listProjects } from '../services/firestore';
+import { listProjects } from '../services/api';
 import type { Project, ProjectCategory } from '../types/models';
 import { ResilientImage } from '../components/ResilientImage';
 import { SeoHead } from '../components/SeoHead';
@@ -45,19 +45,19 @@ export function ProjectsPage() {
         description={t.home.projectsSubtitle}
       />
 
-      <section className="bg-[#F5F7FA] border-b border-[#102D50]/10 py-12 lg:py-16">
+      <section className="bg-[#F5F7FA] border-b border-[#102D50]/10 py-10 sm:py-12 lg:py-16">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
           <p className="text-xs font-semibold text-[#2391FF]">{t.home.projectsKicker}</p>
-          <h1 className="mt-2 text-3xl sm:text-4xl font-bold text-[#102D50] tracking-tight">
+          <h1 className="mt-2 text-2xl sm:text-4xl font-bold text-[#102D50] tracking-tight">
             {t.home.projectsTitle}
           </h1>
-          <p className="mt-3 text-base text-[#102D50]/70 max-w-2xl leading-relaxed">
+          <p className="mt-3 text-sm sm:text-base text-[#102D50]/70 max-w-2xl leading-relaxed">
             {t.home.projectsSubtitle}
           </p>
         </div>
       </section>
 
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-4 border-b border-[#102D50]/10">
           {CATEGORIES.map((cat) => (
             <button
@@ -96,7 +96,8 @@ export function ProjectsPage() {
                     alt={getLocalized(proj.title, lang)}
                     fit={
                       proj.coverImage === ASSETS.projectHteewunWall ||
-                      proj.coverImage === ASSETS.projectTanaiRoom
+                      proj.coverImage === ASSETS.projectTanaiRoom ||
+                      proj.coverImage === ASSETS.projectShadawngBocRoom
                         ? 'contain'
                         : 'cover'
                     }
@@ -104,7 +105,7 @@ export function ProjectsPage() {
                     className="transition-transform duration-300 group-hover:scale-[1.03]"
                   />
                 </div>
-                <div className="p-6">
+                <div className="p-4 sm:p-6">
                   <p className="text-xs text-[#102D50]/60">
                     {t.projectCategory[proj.category]} ·{' '}
                     <span className="font-mono tabular-nums text-[#2391FF] font-semibold">
@@ -135,28 +136,28 @@ export function ProjectsPage() {
       {/* Project Lightbox Modal */}
       {selected && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B203A]/75 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-[#0B203A]/75 backdrop-blur-xs"
           onClick={() => setSelected(null)}
         >
           <div
             className="bg-white rounded-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 z-10 bg-white border-b border-[#102D50]/10 px-6 py-4 flex items-center justify-between gap-4">
-              <h3 className="text-base font-bold text-[#102D50] truncate">
+            <div className="sticky top-0 z-10 bg-white border-b border-[#102D50]/10 px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-4">
+              <h3 className="text-sm sm:text-base font-bold text-[#102D50] truncate">
                 {getLocalized(selected.title, lang)}
               </h3>
               <button
                 type="button"
                 onClick={() => setSelected(null)}
                 aria-label={t.common.close}
-                className="h-9 w-9 inline-flex items-center justify-center rounded-lg hover:bg-[#F5F7FA] cursor-pointer"
+                className="h-9 w-9 inline-flex items-center justify-center rounded-lg hover:bg-[#F5F7FA] shrink-0 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-6 space-y-5">
+            <div className="p-4 sm:p-6 space-y-5">
               {(() => {
                 const imgs = selected.gallery?.length ? selected.gallery : [selected.coverImage];
                 const cur = imgs[galleryIdx] || selected.coverImage;
@@ -225,7 +226,7 @@ export function ProjectsPage() {
                   to={`/quote?type=system_quote&capacity=${encodeURIComponent(
                     selected.capacity
                   )}&message=${encodeURIComponent(`Similar project to: ${selected.title.en}`)}`}
-                  className="h-10 px-5 inline-flex items-center text-sm font-semibold text-white bg-[#2391FF] hover:bg-[#127CE6] rounded-lg"
+                  className="w-full sm:w-auto h-10 px-5 inline-flex items-center justify-center text-sm font-semibold text-white bg-[#2391FF] hover:bg-[#127CE6] rounded-lg"
                 >
                   {t.common.requestQuote}
                 </Link>

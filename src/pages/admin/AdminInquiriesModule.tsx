@@ -10,7 +10,11 @@ import {
   X,
 } from 'lucide-react';
 import type { Inquiry, InquiryStatus } from '../../types/models';
-import { deleteInquiryAdmin, updateInquiryAdmin } from '../../services/firestore';
+import {
+  deleteInquiryAdmin,
+  downloadPrivateCareerFile,
+  updateInquiryAdmin,
+} from '../../services/api';
 import { exportToCsv, formatCompactMMK, formatTimestamp } from '../../lib/format';
 
 interface AdminInquiriesModuleProps {
@@ -192,7 +196,7 @@ export function AdminInquiriesModule({ inquiries, onReload }: AdminInquiriesModu
           type="button"
           onClick={handleExportCsv}
           disabled={filtered.length === 0}
-          className="inline-flex items-center justify-center gap-2 rounded-md border border-[#CBD5E1] bg-white px-3.5 py-2 text-xs font-semibold text-[#102D50] hover:bg-[#F5F7FA] disabled:opacity-50 shrink-0"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-md border border-[#CBD5E1] bg-white px-3.5 py-2 text-xs font-semibold text-[#102D50] hover:bg-[#F5F7FA] disabled:opacity-50 shrink-0"
         >
           <Download className="w-3.5 h-3.5" />
           Export CSV ({filtered.length})
@@ -301,20 +305,20 @@ export function AdminInquiriesModule({ inquiries, onReload }: AdminInquiriesModu
 
       {/* Inquiry Detail Modal */}
       {selected && (
-        <div className="fixed inset-0 z-50 bg-[#0B203A]/50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#0B203A]/50 flex items-center justify-center p-2 sm:p-4">
           <div className="w-full max-w-2xl max-h-[92vh] rounded-lg bg-white border border-[#E2E8F0] shadow-xl flex flex-col">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
-              <div>
+            <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] px-4 sm:px-6 py-3 sm:py-4">
+              <div className="min-w-0">
                 <div className="font-mono text-xs text-[#2391FF] font-semibold">{selected.referenceNumber}</div>
-                <h2 className="font-display text-lg font-bold text-[#102D50]">{selected.customerName}</h2>
+                <h2 className="font-display text-base sm:text-lg font-bold text-[#102D50] truncate">{selected.customerName}</h2>
               </div>
-              <button type="button" onClick={() => setSelected(null)}>
+              <button type="button" onClick={() => setSelected(null)} className="p-1 shrink-0">
                 <X className="w-5 h-5 text-[#64748B]" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6 space-y-5 text-sm">
-              <div className="grid grid-cols-2 gap-4 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 sm:p-4">
                 <div>
                   <div className="text-[11px] uppercase tracking-wider text-[#64748B]">Phone</div>
                   <a href={`tel:${selected.phone}`} className="font-mono font-semibold text-[#102D50] hover:text-[#2391FF]">
@@ -342,9 +346,9 @@ export function AdminInquiriesModule({ inquiries, onReload }: AdminInquiriesModu
                   <div className="text-[#102D50]">{selected.estimatedCapacity || '—'}</div>
                 </div>
                 {selected.productName && (
-                  <div className="col-span-2">
+                  <div className="sm:col-span-2">
                     <div className="text-[11px] uppercase tracking-wider text-[#64748B]">Product &amp; Quantity</div>
-                    <div className="font-medium text-[#102D50]">
+                    <div className="font-medium text-[#102D50] break-words">
                       {selected.productName}{' '}
                       {selected.productModel ? <span className="font-mono text-xs">({selected.productModel})</span> : ''}{' '}
                       · Qty <span className="font-mono tabular-nums">{selected.quantity}</span>
@@ -352,9 +356,9 @@ export function AdminInquiriesModule({ inquiries, onReload }: AdminInquiriesModu
                   </div>
                 )}
                 {selected.requiredService && (
-                  <div className="col-span-2">
+                  <div className="sm:col-span-2">
                     <div className="text-[11px] uppercase tracking-wider text-[#64748B]">Required Service</div>
-                    <div className="text-[#102D50]">{selected.requiredService}</div>
+                    <div className="text-[#102D50] break-words">{selected.requiredService}</div>
                   </div>
                 )}
               </div>
@@ -376,14 +380,29 @@ export function AdminInquiriesModule({ inquiries, onReload }: AdminInquiriesModu
                     <Paperclip className="w-4 h-4 text-[#2391FF] shrink-0" />
                     <span className="truncate">{selected.attachmentName || 'Attachment'}</span>
                   </div>
-                  <a
-                    href={selected.attachmentUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#2391FF] hover:underline shrink-0"
-                  >
-                    Open <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                  {selected.attachmentUrl.startsWith('inquiries/') ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void downloadPrivateCareerFile(
+                          selected.attachmentUrl,
+                          selected.attachmentName || 'inquiry-attachment'
+                        )
+                      }
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#2391FF] hover:underline shrink-0"
+                    >
+                      Download <Download className="w-3.5 h-3.5" />
+                    </button>
+                  ) : (
+                    <a
+                      href={selected.attachmentUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#2391FF] hover:underline shrink-0"
+                    >
+                      Open <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
                 </div>
               )}
 
@@ -431,9 +450,9 @@ export function AdminInquiriesModule({ inquiries, onReload }: AdminInquiriesModu
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-3 border-t border-[#E2E8F0] px-6 py-4 bg-[#F8FAFC]">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 border-t border-[#E2E8F0] px-4 sm:px-6 py-3.5 sm:py-4 bg-[#F8FAFC]">
               {confirmDeleteId === selected.id ? (
-                <div className="inline-flex items-center gap-2">
+                <div className="inline-flex flex-wrap items-center gap-2">
                   <span className="text-xs text-red-700 font-medium">Confirm delete?</span>
                   <button
                     type="button"
@@ -455,18 +474,18 @@ export function AdminInquiriesModule({ inquiries, onReload }: AdminInquiriesModu
                 <button
                   type="button"
                   onClick={() => setConfirmDeleteId(selected.id)}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-red-600 hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-red-600 hover:underline self-start sm:self-auto"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Delete Inquiry
                 </button>
               )}
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setSelected(null)}
-                  className="rounded-md border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-medium text-[#102D50]"
+                  className="flex-1 sm:flex-none rounded-md border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-medium text-[#102D50]"
                 >
                   Close
                 </button>
@@ -474,7 +493,7 @@ export function AdminInquiriesModule({ inquiries, onReload }: AdminInquiriesModu
                   type="button"
                   disabled={saving}
                   onClick={() => void handleSave()}
-                  className="inline-flex items-center gap-2 rounded-md bg-[#2391FF] px-5 py-2 text-sm font-semibold text-white hover:bg-[#197DE2] disabled:opacity-60"
+                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-md bg-[#2391FF] px-5 py-2 text-sm font-semibold text-white hover:bg-[#197DE2] disabled:opacity-60"
                 >
                   {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                   Save Update

@@ -37,7 +37,7 @@ import {
   saveSiteSettings,
   saveSolution,
   uploadStorageFile,
-} from '../../services/firestore';
+} from '../../services/api';
 import { formatFileSize, slugify } from '../../lib/format';
 import { ResilientImage } from '../../components/ResilientImage';
 import { MultiMediaField, SingleMediaField } from './AdminMediaPicker';
@@ -197,7 +197,7 @@ export function AdminCmsModule({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap gap-1.5 border-b border-[#E2E8F0] pb-3">
+      <div className="flex overflow-x-auto sm:flex-wrap gap-1.5 border-b border-[#E2E8F0] pb-3">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -207,7 +207,7 @@ export function AdminCmsModule({
               setConfirmDelete(null);
               if (t.id === 'homepage') setHomepageDraft(structuredClone(siteSettings.homepage));
             }}
-            className={`px-3 py-1.5 text-xs font-semibold rounded transition ${
+            className={`px-3 py-1.5 text-xs font-semibold rounded transition whitespace-nowrap shrink-0 ${
               tab === t.id ? 'bg-[#102D50] text-white' : 'text-[#475569] hover:bg-[#E2E8F0]/60'
             }`}
           >
@@ -236,8 +236,8 @@ export function AdminCmsModule({
 
       {/* 1. HOMEPAGE SECTIONS */}
       {tab === 'homepage' && (
-        <div className="space-y-6 rounded-lg border border-[#E2E8F0] bg-white p-6">
-          <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
+        <div className="space-y-6 rounded-lg border border-[#E2E8F0] bg-white p-4 sm:p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
             <div>
               <h2 className="font-display text-lg font-bold text-[#102D50]">Homepage Sections &amp; Visibility</h2>
               <p className="text-xs text-[#64748B]">Toggle sections on/off and edit bilingual homepage copy.</p>
@@ -251,7 +251,7 @@ export function AdminCmsModule({
                   await onRefreshSettings();
                 }, 'Homepage settings saved.')
               }
-              className="inline-flex items-center gap-2 rounded-md bg-[#2391FF] px-4 py-2 text-sm font-semibold text-white hover:bg-[#197DE2] disabled:opacity-60"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-md bg-[#2391FF] px-4 py-2 text-sm font-semibold text-white hover:bg-[#197DE2] disabled:opacity-60 shrink-0"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
               Save Homepage
@@ -439,7 +439,7 @@ export function AdminCmsModule({
                         setHomepageDraft({ ...homepageDraft, whyChooseItems: next });
                       }}
                       placeholder="Metric (e.g., 100%)"
-                      className="w-36 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs font-mono font-semibold"
+                      className="w-full sm:w-36 rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-mono font-semibold"
                     />
                     <button
                       type="button"
@@ -583,7 +583,7 @@ export function AdminCmsModule({
       {/* 2. BANNERS */}
       {tab === 'banners' && (
         <div className="space-y-4">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h2 className="font-display text-lg font-bold text-[#102D50]">Hero Banner Slides</h2>
             <button
               type="button"
@@ -605,7 +605,7 @@ export function AdminCmsModule({
                   },
                 })
               }
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#2391FF] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#197DE2]"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-md bg-[#2391FF] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#197DE2]"
             >
               <Plus className="w-4 h-4" /> Add Slide
             </button>
@@ -764,9 +764,9 @@ export function AdminCmsModule({
                       const added = await publishMissingStarterProjects(new Set(projects.map((p) => p.id)));
                       await onReload();
                       if (added === 0) return;
-                    }, `Published ${missingProjects.length} starter project${missingProjects.length === 1 ? '' : 's'} to Cloud Firestore.`)
+                    }, `Published ${missingProjects.length} starter project${missingProjects.length === 1 ? '' : 's'} to MySQL Database.`)
                   }
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#2391FF] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#197DE2] disabled:opacity-60 shrink-0"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-md bg-[#2391FF] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#197DE2] disabled:opacity-60 shrink-0"
                 >
                   {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
                   Add Missing Project{missingProjects.length === 1 ? '' : 's'}
@@ -1028,7 +1028,7 @@ export function AdminCmsModule({
               })
             }
           />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input type="text" value={solEd.data.slug} onChange={(e) => setSolEd({ ...solEd, data: { ...solEd.data, slug: e.target.value } })} placeholder="slug" className="rounded-md border border-[#CBD5E1] px-3 py-2 text-xs font-mono" />
             <input type="number" value={solEd.data.sortOrder} onChange={(e) => setSolEd({ ...solEd, data: { ...solEd.data, sortOrder: Number(e.target.value) || 1 } })} placeholder="Sort order" className="rounded-md border border-[#CBD5E1] px-3 py-2 text-xs font-mono tabular-nums" />
           </div>
@@ -1105,7 +1105,7 @@ export function AdminCmsModule({
               })
             }
           />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input type="text" value={srvEd.data.slug} onChange={(e) => setSrvEd({ ...srvEd, data: { ...srvEd.data, slug: e.target.value } })} placeholder="slug" className="rounded-md border border-[#CBD5E1] px-3 py-2 text-xs font-mono" />
             <input type="number" value={srvEd.data.sortOrder} onChange={(e) => setSrvEd({ ...srvEd, data: { ...srvEd.data, sortOrder: Number(e.target.value) || 1 } })} placeholder="Sort order" className="rounded-md border border-[#CBD5E1] px-3 py-2 text-xs font-mono tabular-nums" />
           </div>
@@ -1168,7 +1168,7 @@ export function AdminCmsModule({
           <BiTextarea label="Description" rows={4} val={prjEd.data.description} onChange={(description) => setPrjEd({ ...prjEd, data: { ...prjEd.data, description } })} />
           <SingleMediaField label="Cover Photo" value={prjEd.data.coverImage} onChange={(coverImage) => setPrjEd({ ...prjEd, data: { ...prjEd.data, coverImage } })} folder="projects" fit="cover" />
           <MultiMediaField label="Project Gallery" values={prjEd.data.gallery} onChange={(gallery) => setPrjEd({ ...prjEd, data: { ...prjEd.data, gallery } })} folder="projects" fit="cover" maxImages={10} />
-          <div className="flex gap-6 text-sm font-medium text-[#102D50]">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-6 text-sm font-medium text-[#102D50]">
             <label className="inline-flex items-center gap-2">
               <input type="checkbox" checked={prjEd.data.published} onChange={(e) => setPrjEd({ ...prjEd, data: { ...prjEd.data, published: e.target.checked } })} />
               Published
@@ -1206,7 +1206,7 @@ export function AdminCmsModule({
               })
             }
           />
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
             <input type="text" value={artEd.data.slug} onChange={(e) => setArtEd({ ...artEd, data: { ...artEd.data, slug: e.target.value } })} placeholder="slug" className="rounded-md border border-[#CBD5E1] px-3 py-2 text-xs font-mono" />
             <input type="text" value={artEd.data.category} onChange={(e) => setArtEd({ ...artEd, data: { ...artEd.data, category: e.target.value } })} placeholder="Category" className="rounded-md border border-[#CBD5E1] px-3 py-2 text-xs" />
             <input type="date" value={artEd.data.publishedDate} onChange={(e) => setArtEd({ ...artEd, data: { ...artEd.data, publishedDate: e.target.value } })} className="rounded-md border border-[#CBD5E1] px-3 py-2 text-xs font-mono" />
@@ -1246,7 +1246,7 @@ export function AdminCmsModule({
             }, 'FAQ saved.')
           }
         >
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input type="text" value={faqEd.data.category} onChange={(e) => setFaqEd({ ...faqEd, data: { ...faqEd.data, category: e.target.value } })} placeholder="Category (e.g., Pricing, Warranty)" className="rounded-md border border-[#CBD5E1] px-3 py-2 text-sm" />
             <input type="number" value={faqEd.data.sortOrder} onChange={(e) => setFaqEd({ ...faqEd, data: { ...faqEd.data, sortOrder: Number(e.target.value) || 1 } })} placeholder="Sort order" className="rounded-md border border-[#CBD5E1] px-3 py-2 text-sm font-mono tabular-nums" />
           </div>
@@ -1370,7 +1370,7 @@ export function AdminCmsModule({
                 Upload PDF
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input type="text" value={dlEd.data.fileName} onChange={(e) => setDlEd({ ...dlEd, data: { ...dlEd.data, fileName: e.target.value } })} placeholder="File name" className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-mono" />
               <input type="text" value={dlEd.data.fileSizeLabel} onChange={(e) => setDlEd({ ...dlEd, data: { ...dlEd.data, fileSizeLabel: e.target.value } })} placeholder="Size label (e.g., 2.4 MB)" className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-mono" />
             </div>
@@ -1404,12 +1404,12 @@ function SimpleCmsList({
 }) {
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h2 className="font-display text-lg font-bold text-[#102D50]">{title}</h2>
         <button
           type="button"
           onClick={onAdd}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[#2391FF] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#197DE2]"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-md bg-[#2391FF] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#197DE2]"
         >
           <Plus className="w-4 h-4" />
           {addLabel}
@@ -1422,7 +1422,7 @@ function SimpleCmsList({
           rows.map((r) => {
             const key = `${prefix}:${r.id}`;
             return (
-              <div key={r.id} className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-[#F8FAFC]">
+              <div key={r.id} className="flex items-center justify-between gap-2.5 sm:gap-4 px-3 sm:px-4 py-3 hover:bg-[#F8FAFC]">
                 <div className="flex items-center gap-3 min-w-0">
                   {r.image !== undefined && (
                     <div className="w-14 h-10 rounded border border-[#E2E8F0] overflow-hidden shrink-0">
@@ -1503,20 +1503,20 @@ function EditorModal({
   children: React.ReactNode;
 }) {
   return (
-    <div className="fixed inset-0 z-50 bg-[#0B203A]/50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-[#0B203A]/50 flex items-center justify-center p-2 sm:p-4">
       <div className="w-full max-w-3xl max-h-[92vh] rounded-lg bg-white border border-[#E2E8F0] shadow-xl flex flex-col">
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
-          <h3 className="font-display text-lg font-bold text-[#102D50] truncate">{title}</h3>
-          <button type="button" onClick={onClose}>
+        <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] px-4 sm:px-6 py-3 sm:py-4">
+          <h3 className="font-display text-base sm:text-lg font-bold text-[#102D50] truncate">{title}</h3>
+          <button type="button" onClick={onClose} className="p-1 shrink-0">
             <X className="w-5 h-5 text-[#64748B]" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto p-6 space-y-4">{children}</div>
-        <div className="flex justify-end gap-3 border-t border-[#E2E8F0] px-6 py-4 bg-[#F8FAFC]">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">{children}</div>
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5 sm:gap-3 border-t border-[#E2E8F0] px-4 sm:px-6 py-3.5 sm:py-4 bg-[#F8FAFC]">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-medium text-[#102D50]"
+            className="w-full sm:w-auto rounded-md border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-medium text-[#102D50]"
           >
             Cancel
           </button>
@@ -1524,7 +1524,7 @@ function EditorModal({
             type="button"
             disabled={saving}
             onClick={onSave}
-            className="inline-flex items-center gap-2 rounded-md bg-[#2391FF] px-5 py-2 text-sm font-semibold text-white hover:bg-[#197DE2] disabled:opacity-60"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-md bg-[#2391FF] px-5 py-2 text-sm font-semibold text-white hover:bg-[#197DE2] disabled:opacity-60"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
             Save

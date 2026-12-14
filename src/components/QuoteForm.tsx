@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Check, CheckCircle2, Copy, Paperclip, X } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { formatFileSize, isValidOptionalEmail, isValidPhone } from '../lib/format';
-import { submitPublicInquiry, uploadStorageFile } from '../services/firestore';
+import { submitPublicInquiry, uploadStorageFile } from '../services/api';
 import type { InquiryType, Product } from '../types/models';
 import { getLocalized } from '../lib/format';
 
@@ -209,17 +209,17 @@ export function QuoteForm({
 
   if (submittedRef) {
     return (
-      <div className="bg-[#F5F7FA] border border-[#102D50]/12 rounded-xl p-8 text-center">
+      <div className="bg-[#F5F7FA] border border-[#102D50]/12 rounded-xl p-5 sm:p-8 text-center">
         <CheckCircle2 className="w-11 h-11 text-emerald-600 mx-auto" strokeWidth={1.7} />
         <h3 className="mt-4 text-xl font-semibold text-[#102D50]">{t.quote.successTitle}</h3>
         <p className="mt-2 text-sm text-[#102D50]/70 max-w-md mx-auto leading-relaxed">
           {t.quote.successBody}
         </p>
 
-        <div className="mt-6 inline-flex flex-col items-center bg-white border border-[#102D50]/15 rounded-lg px-6 py-4">
+        <div className="mt-6 inline-flex flex-col items-center bg-white border border-[#102D50]/15 rounded-lg px-4 sm:px-6 py-4 max-w-full">
           <span className="text-xs text-[#102D50]/60">{t.quote.referenceLabel}</span>
-          <div className="mt-1 flex items-center gap-3">
-            <span className="font-mono tabular-nums text-xl font-bold text-[#102D50] tracking-tight">
+          <div className="mt-1 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+            <span className="font-mono tabular-nums text-lg sm:text-xl font-bold text-[#102D50] tracking-tight break-all">
               {submittedRef}
             </span>
             <button
@@ -368,7 +368,7 @@ export function QuoteForm({
                 maxLength={180}
                 value={productName}
                 onChange={(e) => setProductName(e.target.value)}
-                placeholder="e.g. 10KW All In One Solar Cabinet"
+                placeholder="e.g. 10KW All In One Solar Cabinet (THE KING)"
                 className={inputClass}
               />
             </div>
@@ -444,9 +444,9 @@ export function QuoteForm({
         <div>
           <label className={labelClass}>{t.quote.attachment}</label>
           <div className="flex flex-wrap items-center gap-3">
-            <label className="inline-flex items-center gap-2 h-10 px-4 text-xs font-medium text-[#102D50] bg-[#F5F7FA] border border-[#102D50]/15 rounded-lg hover:bg-[#EDF2F7] cursor-pointer transition-colors">
-              <Paperclip className="w-3.5 h-3.5 text-[#2391FF]" />
-              <span>{selectedFile ? selectedFile.name : t.quote.attachmentHint}</span>
+            <label className="inline-flex items-center gap-2 min-h-[44px] py-2 px-3.5 max-w-full min-w-0 text-xs font-medium text-[#102D50] bg-[#F5F7FA] border border-[#102D50]/15 rounded-lg hover:bg-[#EDF2F7] cursor-pointer transition-colors">
+              <Paperclip className="w-3.5 h-3.5 text-[#2391FF] shrink-0" />
+              <span className="truncate">{selectedFile ? selectedFile.name : t.quote.attachmentHint}</span>
               <input
                 type="file"
                 accept=".pdf,.jpg,.jpeg,.png,.webp"

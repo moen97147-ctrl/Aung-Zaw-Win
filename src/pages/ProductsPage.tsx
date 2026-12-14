@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AlertCircle, ChevronLeft, ChevronRight, Search, SlidersHorizontal } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
-import { getLocalized } from '../lib/format';
-import { listCategories, listProducts } from '../services/firestore';
+import { getLocalized, toTimestampMillis } from '../lib/format';
+import { listCategories, listProducts } from '../services/api';
 import type { AvailabilityStatus, Category, Product } from '../types/models';
 import { ProductCard } from '../components/ProductCard';
 import { SeoHead } from '../components/SeoHead';
@@ -91,9 +91,7 @@ export function ProductsPage() {
       if (sortBy === 'price_asc') return a.price - b.price;
       if (sortBy === 'price_desc') return b.price - a.price;
       if (sortBy === 'newest') {
-        const ta = a.createdAt?.toMillis?.() ?? 0;
-        const tb = b.createdAt?.toMillis?.() ?? 0;
-        return tb - ta;
+        return toTimestampMillis(b.createdAt) - toTimestampMillis(a.createdAt);
       }
       if (sortBy === 'featured') {
         if (a.featured !== b.featured) return a.featured ? -1 : 1;
@@ -124,19 +122,19 @@ export function ProductsPage() {
       />
 
       {/* Page Header */}
-      <section className="bg-[#F5F7FA] border-b border-[#102D50]/10 py-12 lg:py-16">
+      <section className="bg-[#F5F7FA] border-b border-[#102D50]/10 py-10 sm:py-12 lg:py-16">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
           <p className="text-xs font-medium text-[#2391FF]">{t.nav.products}</p>
-          <h1 className="mt-2 text-3xl sm:text-4xl font-bold text-[#102D50] tracking-tight">
+          <h1 className="mt-2 text-2xl sm:text-4xl font-bold text-[#102D50] tracking-tight">
             {t.catalog.title}
           </h1>
-          <p className="mt-3 text-base text-[#102D50]/70 max-w-2xl leading-relaxed">
+          <p className="mt-3 text-sm sm:text-base text-[#102D50]/70 max-w-2xl leading-relaxed">
             {t.catalog.subtitle}
           </p>
         </div>
       </section>
 
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
         {compareNotice && (
           <div className="mb-6 flex items-center gap-2 px-4 py-3 text-sm bg-amber-50 border border-amber-200 text-amber-900 rounded-lg">
             <AlertCircle className="w-4 h-4 shrink-0" />
@@ -174,20 +172,20 @@ export function ProductsPage() {
         </div>
 
         {/* Search, Sort & Filter Toolbar */}
-        <div className="mt-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="relative flex-1 max-w-md">
+        <div className="mt-6 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4">
+          <div className="relative w-full lg:flex-1 lg:max-w-md">
             <Search className="w-4 h-4 text-[#102D50]/45 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               value={queryText}
               onChange={(e) => updateParam('q', e.target.value)}
               placeholder={t.nav.searchPlaceholder}
-              className="w-full h-10 pl-10 pr-3.5 text-sm bg-white border border-[#102D50]/16 rounded-lg focus:border-[#2391FF] focus:outline-none"
+              className="w-full h-11 sm:h-10 pl-10 pr-3.5 text-sm bg-white border border-[#102D50]/16 rounded-lg focus:border-[#2391FF] focus:outline-none"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="inline-flex items-center gap-2 text-xs text-[#102D50]/60">
+          <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
+            <div className="hidden sm:inline-flex items-center gap-2 text-xs text-[#102D50]/60">
               <SlidersHorizontal className="w-3.5 h-3.5" />
             </div>
 
@@ -195,7 +193,7 @@ export function ProductsPage() {
               aria-label="Filter by availability"
               value={availability}
               onChange={(e) => updateParam('availability', e.target.value)}
-              className="h-10 px-3 text-xs font-medium text-[#102D50] bg-white border border-[#102D50]/16 rounded-lg focus:border-[#2391FF] focus:outline-none"
+              className="w-full sm:w-auto h-11 sm:h-10 px-3 text-xs font-medium text-[#102D50] bg-white border border-[#102D50]/16 rounded-lg focus:border-[#2391FF] focus:outline-none"
             >
               <option value="all">{t.catalog.allAvailability}</option>
               <option value="in_stock">{t.availability.in_stock}</option>
@@ -208,7 +206,7 @@ export function ProductsPage() {
               aria-label="Sort products"
               value={sortBy}
               onChange={(e) => updateParam('sort', e.target.value)}
-              className="h-10 px-3 text-xs font-medium text-[#102D50] bg-white border border-[#102D50]/16 rounded-lg focus:border-[#2391FF] focus:outline-none"
+              className="w-full sm:w-auto h-11 sm:h-10 px-3 text-xs font-medium text-[#102D50] bg-white border border-[#102D50]/16 rounded-lg focus:border-[#2391FF] focus:outline-none"
             >
               <option value="order">{t.catalog.sortOrder}</option>
               <option value="featured">{t.catalog.sortFeatured}</option>
@@ -220,7 +218,7 @@ export function ProductsPage() {
             <button
               type="button"
               onClick={() => updateParam('featured', onlyFeatured ? '0' : '1')}
-              className={`h-10 px-3.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
+              className={`w-full sm:w-auto h-11 sm:h-10 px-3.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
                 onlyFeatured
                   ? 'bg-[#2391FF]/10 border-[#2391FF] text-[#127CE6]'
                   : 'bg-white border-[#102D50]/16 text-[#102D50]/75 hover:text-[#102D50]'

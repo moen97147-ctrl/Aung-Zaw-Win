@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { SEED_SERVICES, SEED_SOLUTIONS } from '../data/seedData';
 import { getLocalized } from '../lib/format';
-import { listProducts, listServices, listSolutions } from '../services/firestore';
+import { listProducts, listServices, listSolutions } from '../services/api';
 import type { Product, ServiceItem, SolutionItem } from '../types/models';
 import { ProductCard } from '../components/ProductCard';
 import { SeoHead } from '../components/SeoHead';
@@ -59,7 +59,7 @@ export function SolutionDetailPage() {
           referrerPolicy="no-referrer"
           className="absolute inset-0 w-full h-full object-cover opacity-40"
         />
-        <div className="relative z-10 max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-22">
+        <div className="relative z-10 max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-22">
           <Link
             to="/solutions"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-[#7CC2FF] hover:underline mb-4"
@@ -67,21 +67,21 @@ export function SolutionDetailPage() {
             <ArrowLeft className="w-3.5 h-3.5" />
             {t.nav.viewAllSolutions}
           </Link>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight max-w-3xl">
+          <h1 className="text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight max-w-3xl">
             {title}
           </h1>
-          <p className="mt-4 text-base sm:text-lg text-white/85 max-w-2xl leading-relaxed">
+          <p className="mt-4 text-sm sm:text-lg text-white/85 max-w-2xl leading-relaxed">
             {getLocalized(solution.summary, lang)}
           </p>
         </div>
       </section>
 
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-14">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14 space-y-10 sm:space-y-14">
         {/* Intro + Benefits */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
           <div className="lg:col-span-7 space-y-6">
             <div>
-              <h2 className="text-2xl font-bold text-[#102D50] tracking-tight">
+              <h2 className="text-xl sm:text-2xl font-bold text-[#102D50] tracking-tight">
                 {lang === 'my' ? 'စနစ်အကျဉ်းချုပ်' : 'System Overview'}
               </h2>
               <p className="mt-3 text-[15px] text-[#102D50]/78 leading-relaxed whitespace-pre-line">
@@ -89,7 +89,7 @@ export function SolutionDetailPage() {
               </p>
             </div>
 
-            <div className="p-6 bg-[#F5F7FA] border border-[#102D50]/10 rounded-xl">
+            <div className="p-5 sm:p-6 bg-[#F5F7FA] border border-[#102D50]/10 rounded-xl">
               <h3 className="text-base font-semibold text-[#102D50]">
                 {lang === 'my' ? 'ပုံမှန်စနစ်ဖွဲ့စည်းပုံ' : 'Typical System Configuration'}
               </h3>
@@ -99,7 +99,7 @@ export function SolutionDetailPage() {
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-white border border-[#102D50]/12 rounded-xl p-6 space-y-4">
+          <div className="lg:col-span-5 bg-white border border-[#102D50]/12 rounded-xl p-5 sm:p-6 space-y-4">
             <h2 className="text-lg font-semibold text-[#102D50]">
               {lang === 'my' ? 'အဓိကအကျိုးကျေးဇူးများ' : 'Key Engineering Benefits'}
             </h2>
@@ -127,11 +127,11 @@ export function SolutionDetailPage() {
 
         {/* Recommended Products from Firestore */}
         <section>
-          <div className="flex items-end justify-between mb-6">
-            <h2 className="text-2xl font-bold text-[#102D50] tracking-tight">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
+            <h2 className="text-xl sm:text-2xl font-bold text-[#102D50] tracking-tight">
               {lang === 'my' ? 'အကြံပြုထုတ်ကုန်များ' : 'Recommended Products'}
             </h2>
-            <Link to="/products" className="text-xs font-semibold text-[#2391FF] hover:underline">
+            <Link to="/products" className="text-xs font-semibold text-[#2391FF] hover:underline whitespace-nowrap">
               {t.nav.viewAllProducts} →
             </Link>
           </div>

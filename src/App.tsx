@@ -18,6 +18,10 @@ import { NewsPage } from './pages/NewsPage';
 import { ArticleDetailPage } from './pages/ArticleDetailPage';
 import { QuotePage } from './pages/QuotePage';
 import { ContactPage } from './pages/ContactPage';
+import { CareersPage } from './pages/CareersPage';
+import { JobDetailPage } from './pages/JobDetailPage';
+import { CareerApplyPage } from './pages/CareerApplyPage';
+import { CareerSuccessPage } from './pages/CareerSuccessPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 
 function ScrollToTop() {
@@ -55,6 +59,12 @@ export default function App() {
             <Route path="/news/:slug" element={<PublicRoute><ArticleDetailPage /></PublicRoute>} />
             <Route path="/quote" element={<PublicRoute><QuotePage /></PublicRoute>} />
             <Route path="/contact" element={<PublicRoute><ContactPage /></PublicRoute>} />
+            <Route path="/careers" element={<PublicRoute><CareersPage /></PublicRoute>} />
+            <Route path="/careers/positions" element={<PublicRoute><CareersPage /></PublicRoute>} />
+            <Route path="/careers/positions/:id" element={<PublicRoute><JobDetailPage /></PublicRoute>} />
+            <Route path="/careers/apply" element={<PublicRoute><CareerApplyPage /></PublicRoute>} />
+            <Route path="/careers/apply/:positionId" element={<PublicRoute><CareerApplyPage /></PublicRoute>} />
+            <Route path="/careers/success" element={<PublicRoute><CareerSuccessPage /></PublicRoute>} />
             <Route path="/admin/*" element={<AdminDashboardPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

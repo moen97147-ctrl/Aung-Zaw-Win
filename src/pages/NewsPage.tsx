@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { SEED_ARTICLES } from '../data/seedData';
 import { getLocalized } from '../lib/format';
-import { listArticles } from '../services/firestore';
+import { listArticles } from '../services/api';
 import type { Article } from '../types/models';
 import { ResilientImage } from '../components/ResilientImage';
 import { SeoHead } from '../components/SeoHead';
@@ -38,19 +38,19 @@ export function NewsPage() {
         description={t.news.subtitle}
       />
 
-      <section className="bg-[#F5F7FA] border-b border-[#102D50]/10 py-12 lg:py-16">
+      <section className="bg-[#F5F7FA] border-b border-[#102D50]/10 py-10 sm:py-12 lg:py-16">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
           <p className="text-xs font-semibold text-[#2391FF]">{t.nav.news}</p>
-          <h1 className="mt-2 text-3xl sm:text-4xl font-bold text-[#102D50] tracking-tight">
+          <h1 className="mt-2 text-2xl sm:text-4xl font-bold text-[#102D50] tracking-tight">
             {t.news.title}
           </h1>
-          <p className="mt-3 text-base text-[#102D50]/70 max-w-2xl leading-relaxed">
+          <p className="mt-3 text-sm sm:text-base text-[#102D50]/70 max-w-2xl leading-relaxed">
             {t.news.subtitle}
           </p>
         </div>
       </section>
 
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-4 border-b border-[#102D50]/10">
           {categories.map((cat) => (
             <button
@@ -88,7 +88,7 @@ export function NewsPage() {
                     className="transition-transform duration-300 group-hover:scale-[1.03]"
                   />
                 </div>
-                <div className="p-6 flex-1 flex flex-col">
+                <div className="p-5 sm:p-6 flex-1 flex flex-col">
                   <p className="text-xs text-[#102D50]/55">
                     {art.category} · <span className="font-mono">{art.publishedDate}</span>
                   </p>

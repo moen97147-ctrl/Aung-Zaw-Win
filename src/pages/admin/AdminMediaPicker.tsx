@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import { Image as ImageIcon, Loader2, Plus, Trash2, Upload, X, Check } from 'lucide-react';
 import { MEDIA_LIBRARY } from '../../data/seedData';
-import { uploadStorageFile } from '../../services/firestore';
+import { uploadStorageFile } from '../../services/api';
 import { ResilientImage } from '../../components/ResilientImage';
 import { isSafeUrlOrPath } from '../../lib/format';
 
-type ImageFolder = 'products' | 'projects' | 'banners' | 'articles' | 'services' | 'branding';
+type ImageFolder = 'products' | 'projects' | 'banners' | 'articles' | 'services' | 'branding' | 'popups';
 
 interface SingleMediaFieldProps {
   label: string;
@@ -36,7 +36,7 @@ export function SingleMediaField({
       const res = await uploadStorageFile(file, folder);
       onChange(res.url);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed. Ensure Firebase Storage is active.');
+      setError(err instanceof Error ? err.message : 'Upload failed. Verify PHP upload folder permissions on z.com.');
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -86,7 +86,7 @@ export function SingleMediaField({
               type="button"
               disabled={uploading}
               onClick={() => fileRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-medium text-[#102D50] hover:bg-[#F5F7FA] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#CBD5E1] bg-white px-2.5 py-2 sm:py-1.5 text-xs font-medium text-[#102D50] hover:bg-[#F5F7FA] disabled:opacity-50"
             >
               {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
               Upload Image
@@ -94,7 +94,7 @@ export function SingleMediaField({
             <button
               type="button"
               onClick={() => setLibraryOpen((o) => !o)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#2391FF]/40 bg-[#2391FF]/5 px-2.5 py-1.5 text-xs font-medium text-[#102D50] hover:bg-[#2391FF]/10"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#2391FF]/40 bg-[#2391FF]/5 px-2.5 py-2 sm:py-1.5 text-xs font-medium text-[#102D50] hover:bg-[#2391FF]/10"
             >
               <ImageIcon className="w-3.5 h-3.5 text-[#2391FF]" />
               {libraryOpen ? 'Close Library' : 'Pick from Media Library'}
@@ -127,7 +127,7 @@ export function SingleMediaField({
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 max-h-56 overflow-y-auto pr-1">
+          <div className="grid grid-cols-2 min-[420px]:grid-cols-3 sm:grid-cols-5 gap-2 max-h-56 overflow-y-auto pr-1">
             {MEDIA_LIBRARY.map((item) => {
               const selected = value === item.url;
               return (
@@ -303,7 +303,7 @@ export function MultiMediaField({
             addUrl(urlInput);
             setUrlInput('');
           }}
-          className="inline-flex items-center justify-center gap-1 rounded-md border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-medium text-[#102D50] hover:bg-[#F5F7FA]"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-1 rounded-md border border-[#CBD5E1] bg-white px-3 py-2 sm:py-1.5 text-xs font-medium text-[#102D50] hover:bg-[#F5F7FA]"
         >
           <Plus className="w-3.5 h-3.5" />
           Add URL
@@ -325,7 +325,7 @@ export function MultiMediaField({
           type="button"
           disabled={uploading || values.length >= maxImages}
           onClick={() => fileRef.current?.click()}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-medium text-[#102D50] hover:bg-[#F5F7FA] disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#CBD5E1] bg-white px-2.5 py-2 sm:py-1.5 text-xs font-medium text-[#102D50] hover:bg-[#F5F7FA] disabled:opacity-50"
         >
           {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
           Upload File (max 5 MB)
@@ -333,7 +333,7 @@ export function MultiMediaField({
         <button
           type="button"
           onClick={() => setLibraryOpen((o) => !o)}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#2391FF]/40 bg-[#2391FF]/5 px-2.5 py-1.5 text-xs font-medium text-[#102D50] hover:bg-[#2391FF]/10"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#2391FF]/40 bg-[#2391FF]/5 px-2.5 py-2 sm:py-1.5 text-xs font-medium text-[#102D50] hover:bg-[#2391FF]/10"
         >
           <ImageIcon className="w-3.5 h-3.5 text-[#2391FF]" />
           {libraryOpen ? 'Hide Library' : 'Pick from Media Library'}
@@ -343,7 +343,7 @@ export function MultiMediaField({
       {error && <p className="text-xs text-red-600">{error}</p>}
 
       {libraryOpen && (
-        <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3 grid grid-cols-3 sm:grid-cols-5 gap-2 max-h-56 overflow-y-auto">
+        <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3 grid grid-cols-2 min-[420px]:grid-cols-3 sm:grid-cols-5 gap-2 max-h-56 overflow-y-auto">
           {MEDIA_LIBRARY.map((item) => {
             const selected = values.includes(item.url);
             return (

@@ -4,7 +4,7 @@ import { Download, FileText, Printer, X } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { SEED_DOWNLOADS } from '../data/seedData';
 import { getLocalized } from '../lib/format';
-import { listDownloads } from '../services/firestore';
+import { listDownloads } from '../services/api';
 import type { DownloadItem, DownloadResourceType } from '../types/models';
 import { SeoHead } from '../components/SeoHead';
 
@@ -42,19 +42,19 @@ export function DownloadsPage() {
         description={t.downloads.subtitle}
       />
 
-      <section className="bg-[#F5F7FA] border-b border-[#102D50]/10 py-12 lg:py-16">
+      <section className="bg-[#F5F7FA] border-b border-[#102D50]/10 py-10 sm:py-12 lg:py-16">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
           <p className="text-xs font-semibold text-[#2391FF]">{t.nav.downloads}</p>
-          <h1 className="mt-2 text-3xl sm:text-4xl font-bold text-[#102D50] tracking-tight">
+          <h1 className="mt-2 text-2xl sm:text-4xl font-bold text-[#102D50] tracking-tight">
             {t.downloads.title}
           </h1>
-          <p className="mt-3 text-base text-[#102D50]/70 max-w-2xl leading-relaxed">
+          <p className="mt-3 text-sm sm:text-base text-[#102D50]/70 max-w-2xl leading-relaxed">
             {t.downloads.subtitle}
           </p>
         </div>
       </section>
 
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-4 border-b border-[#102D50]/10">
           {TYPES.map((type) => (
             <button
@@ -112,14 +112,14 @@ export function DownloadsPage() {
                   </div>
                 </div>
 
-                <div className="shrink-0">
+                <div className="w-full sm:w-auto shrink-0">
                   {item.fileUrl ? (
                     <a
                       href={item.fileUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       download={item.fileName}
-                      className="h-10 px-4 inline-flex items-center gap-2 text-xs font-semibold text-white bg-[#2391FF] hover:bg-[#127CE6] rounded-lg whitespace-nowrap"
+                      className="w-full sm:w-auto h-10 px-4 inline-flex items-center justify-center gap-2 text-xs font-semibold text-white bg-[#2391FF] hover:bg-[#127CE6] rounded-lg whitespace-nowrap"
                     >
                       <Download className="w-4 h-4" />
                       {t.common.downloadPdf}
@@ -128,7 +128,7 @@ export function DownloadsPage() {
                     <button
                       type="button"
                       onClick={() => setPreviewDoc(item)}
-                      className="h-10 px-4 inline-flex items-center gap-2 text-xs font-semibold text-[#102D50] border border-[#102D50]/20 hover:bg-[#F5F7FA] rounded-lg whitespace-nowrap cursor-pointer"
+                      className="w-full sm:w-auto h-10 px-4 inline-flex items-center justify-center gap-2 text-xs font-semibold text-[#102D50] border border-[#102D50]/20 hover:bg-[#F5F7FA] rounded-lg whitespace-nowrap cursor-pointer"
                     >
                       <Printer className="w-3.5 h-3.5 text-[#2391FF]" />
                       {t.downloads.printSummary}
@@ -143,26 +143,26 @@ export function DownloadsPage() {
 
       {previewDoc && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B203A]/70 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-[#0B203A]/70 backdrop-blur-xs"
           onClick={() => setPreviewDoc(null)}
         >
           <div
-            className="bg-white rounded-xl max-w-xl w-full p-6 sm:p-8 shadow-2xl space-y-5"
+            className="bg-white rounded-xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-8 shadow-2xl space-y-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#102D50]/12">
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs font-semibold text-[#2391FF]">
                   {t.resourceType[previewDoc.resourceType]}
                 </p>
-                <h3 className="mt-1 text-lg font-bold text-[#102D50]">
+                <h3 className="mt-1 text-base sm:text-lg font-bold text-[#102D50] break-words">
                   {getLocalized(previewDoc.title, lang)}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setPreviewDoc(null)}
-                className="p-1.5 rounded-lg hover:bg-[#F5F7FA] cursor-pointer"
+                className="p-1.5 rounded-lg hover:bg-[#F5F7FA] shrink-0 cursor-pointer"
                 aria-label={t.common.close}
               >
                 <X className="w-5 h-5" />
@@ -176,7 +176,7 @@ export function DownloadsPage() {
                 {getLocalized(siteSettings.companyName, lang)}
               </p>
               <p>{getLocalized(siteSettings.address, lang)}</p>
-              <p className="font-mono">
+              <p className="font-mono break-all">
                 {siteSettings.phones.join(' · ')} · {siteSettings.email}
               </p>
               <p className="pt-2 text-[#102D50]/55">
@@ -185,11 +185,11 @@ export function DownloadsPage() {
                   : 'The full factory PDF file can be uploaded by the main administrator in Admin Dashboard → CMS → Downloads.'}
               </p>
             </div>
-            <div className="flex justify-end gap-3">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="h-10 px-4 inline-flex items-center gap-2 text-xs font-semibold text-white bg-[#102D50] rounded-lg cursor-pointer"
+                className="w-full sm:w-auto h-10 px-4 inline-flex items-center justify-center gap-2 text-xs font-semibold text-white bg-[#102D50] rounded-lg cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5" />
                 Print / Save PDF
@@ -198,7 +198,7 @@ export function DownloadsPage() {
                 to={`/quote?message=${encodeURIComponent(
                   `Please send full PDF document: ${previewDoc.title.en}`
                 )}`}
-                className="h-10 px-4 inline-flex items-center text-xs font-semibold text-white bg-[#2391FF] rounded-lg"
+                className="w-full sm:w-auto h-10 px-4 inline-flex items-center justify-center text-xs font-semibold text-white bg-[#2391FF] rounded-lg"
               >
                 {t.common.requestQuote}
               </Link>

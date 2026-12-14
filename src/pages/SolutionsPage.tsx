@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { SEED_SOLUTIONS } from '../data/seedData';
 import { getLocalized } from '../lib/format';
-import { listSolutions } from '../services/firestore';
+import { listSolutions } from '../services/api';
 import type { SolutionItem } from '../types/models';
 import { ResilientImage } from '../components/ResilientImage';
 import { SeoHead } from '../components/SeoHead';
@@ -30,19 +30,19 @@ export function SolutionsPage() {
         description={t.home.solutionsSubtitle}
       />
 
-      <section className="bg-[#102D50] text-white py-14 lg:py-18">
+      <section className="bg-[#102D50] text-white py-10 sm:py-14 lg:py-18">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
           <p className="text-xs font-medium text-[#2391FF]">{t.home.solutionsKicker}</p>
-          <h1 className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight">
+          <h1 className="mt-2 text-2xl sm:text-4xl font-bold tracking-tight">
             {t.home.solutionsTitle}
           </h1>
-          <p className="mt-3 text-base text-white/78 max-w-2xl leading-relaxed">
+          <p className="mt-3 text-sm sm:text-base text-white/78 max-w-2xl leading-relaxed">
             {t.home.solutionsSubtitle}
           </p>
         </div>
       </section>
 
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {solutions.map((sol, idx) => (
             <Link
@@ -58,7 +58,7 @@ export function SolutionsPage() {
                   className="transition-transform duration-300 group-hover:scale-[1.03]"
                 />
               </div>
-              <div className="p-6 flex-1 flex flex-col">
+              <div className="p-5 sm:p-6 flex-1 flex flex-col">
                 <span className="font-mono text-xs text-[#2391FF]">
                   {String(idx + 1).padStart(2, '0')}.
                 </span>

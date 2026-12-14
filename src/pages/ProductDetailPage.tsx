@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { formatMMK, getLocalized } from '../lib/format';
-import { getProductBySlug, listDownloads, listProducts } from '../services/firestore';
+import { getProductBySlug, listDownloads, listProducts } from '../services/api';
 import type { DownloadItem, Product } from '../types/models';
 import { ProductCard } from '../components/ProductCard';
 import { ResilientImage } from '../components/ResilientImage';
@@ -208,9 +208,9 @@ export function ProductDetailPage() {
         structuredData={productSchema}
       />
 
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-12">
         {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="text-xs text-[#102D50]/60 flex flex-wrap items-center gap-2 mb-8">
+        <nav aria-label="Breadcrumb" className="text-xs text-[#102D50]/60 flex flex-wrap items-center gap-2 mb-6 sm:mb-8">
           <Link to="/" className="hover:text-[#2391FF]">
             {t.nav.home}
           </Link>
@@ -289,7 +289,7 @@ export function ProductDetailPage() {
 
               <div className="mt-5 pb-5 border-b border-[#102D50]/10">
                 <p className="text-xs text-[#102D50]/60">{t.common.publicPrice}</p>
-                <p className="mt-1 font-mono tabular-nums text-3xl font-bold text-[#102D50]">
+                <p className="mt-1 font-mono tabular-nums text-2xl sm:text-3xl font-bold text-[#102D50]">
                   {formatMMK(product.price, lang)}
                 </p>
                 <p className="mt-1.5 text-xs text-[#102D50]/55">{t.home.noCheckoutNote}</p>
@@ -342,11 +342,11 @@ export function ProductDetailPage() {
               </Link>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-medium">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 pt-1 text-xs font-medium">
               <button
                 type="button"
                 onClick={() => toggleCompare(product.id)}
-                className={`inline-flex items-center gap-1.5 cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 py-1.5 cursor-pointer ${
                   isCompared ? 'text-[#2391FF]' : 'text-[#102D50]/75 hover:text-[#102D50]'
                 }`}
               >
@@ -354,11 +354,11 @@ export function ProductDetailPage() {
                 <span>{isCompared ? t.common.compareAdded : t.common.compareAdd}</span>
               </button>
 
-              <span className="text-[#102D50]/20">|</span>
+              <span className="hidden sm:inline text-[#102D50]/20">|</span>
 
               <a
                 href={`tel:${primaryPhone.replace(/[^0-9+]/g, '')}`}
-                className="inline-flex items-center gap-1.5 text-[#102D50]/75 hover:text-[#2391FF]"
+                className="inline-flex items-center gap-1.5 py-1.5 text-[#102D50]/75 hover:text-[#2391FF]"
               >
                 <Phone className="w-3.5 h-3.5 text-[#2391FF]" />
                 <span className="font-mono tabular-nums">{primaryPhone}</span>
@@ -366,12 +366,12 @@ export function ProductDetailPage() {
 
               {product.datasheetUrl && (
                 <>
-                  <span className="text-[#102D50]/20">|</span>
+                  <span className="hidden sm:inline text-[#102D50]/20">|</span>
                   <a
                     href={product.datasheetUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-[#2391FF] hover:underline"
+                    className="inline-flex items-center gap-1.5 py-1.5 text-[#2391FF] hover:underline"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>{t.catalog.downloadDatasheet}</span>
@@ -417,17 +417,17 @@ export function ProductDetailPage() {
           </div>
 
           <div className="border border-[#102D50]/12 rounded-xl overflow-hidden">
-            <table className="w-full text-sm text-left">
+            <table className="w-full text-xs sm:text-sm text-left">
               <tbody className="divide-y divide-[#102D50]/10">
                 {specRows.map((row, idx) => (
                   <tr key={row.label} className={idx % 2 === 0 ? 'bg-white' : 'bg-[#F5F7FA]/70'}>
                     <th
                       scope="row"
-                      className="w-2/5 sm:w-1/3 px-5 py-3.5 font-medium text-[#102D50]/70"
+                      className="w-[42%] sm:w-1/3 px-3.5 sm:px-5 py-3 sm:py-3.5 font-medium text-[#102D50]/70 align-top break-words"
                     >
                       {row.label}
                     </th>
-                    <td className="px-5 py-3.5 font-mono tabular-nums text-[#102D50] font-medium">
+                    <td className="px-3.5 sm:px-5 py-3 sm:py-3.5 font-mono tabular-nums text-[#102D50] font-medium break-words min-w-0">
                       {row.value}
                     </td>
                   </tr>
@@ -441,11 +441,11 @@ export function ProductDetailPage() {
               {linkedDownloads.map((dl) => (
                 <div
                   key={dl.id}
-                  className="p-4 border border-[#102D50]/12 rounded-xl flex items-center justify-between gap-4 bg-white"
+                  className="p-4 border border-[#102D50]/12 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 bg-white"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-xs text-[#102D50]/55">{t.resourceType[dl.resourceType]}</p>
-                    <p className="text-sm font-semibold text-[#102D50] mt-0.5">
+                    <p className="text-sm font-semibold text-[#102D50] mt-0.5 break-words">
                       {getLocalized(dl.title, lang)}
                     </p>
                   </div>
@@ -454,7 +454,7 @@ export function ProductDetailPage() {
                       href={dl.fileUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="h-9 px-3.5 inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-[#102D50] hover:bg-[#0B203A] rounded-lg shrink-0"
+                      className="w-full sm:w-auto h-10 sm:h-9 px-3.5 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-white bg-[#102D50] hover:bg-[#0B203A] rounded-lg shrink-0"
                     >
                       <Download className="w-3.5 h-3.5" />
                       PDF
@@ -462,7 +462,7 @@ export function ProductDetailPage() {
                   ) : (
                     <Link
                       to="/downloads"
-                      className="h-9 px-3.5 inline-flex items-center text-xs font-semibold text-[#2391FF] border border-[#2391FF]/40 rounded-lg shrink-0"
+                      className="w-full sm:w-auto h-10 sm:h-9 px-3.5 inline-flex items-center justify-center text-xs font-semibold text-[#2391FF] border border-[#2391FF]/40 rounded-lg shrink-0"
                     >
                       {t.common.viewSpecSheet}
                     </Link>

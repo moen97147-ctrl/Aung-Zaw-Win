@@ -1,17 +1,13 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
-  onAuthStateChanged,
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-  type User,
-} from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore/lite';
-import { auth, db, googleProvider, MAIN_ADMIN_EMAIL } from '../lib/firebase';
+  apiRequest,
+  isBackendUnavailableError,
+  setMemoryAuthToken,
+  type AdminUser,
+} from '../lib/apiClient';
 import { DEFAULT_SITE_SETTINGS, SEED_CATEGORIES, SEED_SOLUTIONS } from '../data/seedData';
 import { translations, type TranslationDict } from '../i18n/translations';
-import { getSiteSettings, listCategories, listSolutions } from '../services/firestore';
+import { getSiteSettings, listCategories, listSolutions } from '../services/api';
 import type { Category, Language, SiteSettings, SolutionItem } from '../types/models';
 
 const LANG_KEY = 'xt_solar_lang';
@@ -23,12 +19,12 @@ interface AppContextValue {
   setLang: (l: Language) => void;
   toggleLang: () => void;
   t: TranslationDict;
-  user: User | null;
+  user: AdminUser | null;
   authReady: boolean;
   isAdmin: boolean;
-  signInWithGoogle: () => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
-  resetAdminPassword: (email: string) => Promise<void>;
+  setupInitialAdmin: (email: string, password: string) => Promise<void>;
+  changeAdminPassword: (currentPassword: string, newPassword: string) => Promise<void>;
   logout: () => Promise<void>;
   siteSettings: SiteSettings;
   refreshSiteSettings: () => Promise<void>;
@@ -80,13 +76,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const raw = localStorage.getItem(COMPARE_KEY);
       if (!raw) return [];
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string').slice(0, MAX_COMPARE) : [];
+      return Array.isArray(parsed)
+        ? parsed.filter((x): x is string => typeof x === 'string').slice(0, MAX_COMPARE)
+        : [];
     } catch {
       return [];
     }
   });
 
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AdminUser | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
@@ -115,29 +113,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [compareIds]);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (nextUser) => {
-      setUser(nextUser);
-      if (!nextUser || !nextUser.emailVerified) {
+    let active = true;
+    apiRequest<{ user?: AdminUser | null }>('/api/auth/me')
+      .then((res) => {
+        if (!active) return;
+        const u = res.user ?? null;
+        setUser(u);
+        setIsAdmin(Boolean(u && u.role === 'main_admin'));
+      })
+      .catch((err) => {
+        if (!active) return;
+        if (!isBackendUnavailableError(err)) {
+          setMemoryAuthToken(null);
+        }
+        setUser(null);
         setIsAdmin(false);
-        setAuthReady(true);
-        return;
-      }
-      if (nextUser.email?.toLowerCase() === MAIN_ADMIN_EMAIL.toLowerCase()) {
-        setIsAdmin(true);
-        setAuthReady(true);
-        return;
-      }
-      // Also verify optional /admins/{uid} document if provisioned via Admin SDK
-      try {
-        const snap = await getDoc(doc(db, 'admins', nextUser.uid));
-        setIsAdmin(snap.exists() && snap.data()?.role === 'main_admin');
-      } catch {
-        setIsAdmin(false);
-      } finally {
-        setAuthReady(true);
-      }
-    });
-    return unsub;
+      })
+      .finally(() => {
+        if (active) setAuthReady(true);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const refreshSiteSettings = useCallback(async () => {
@@ -169,20 +166,45 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const setLang = useCallback((l: Language) => setLangState(l), []);
   const toggleLang = useCallback(() => setLangState((prev) => (prev === 'en' ? 'my' : 'en')), []);
 
-  const signInWithGoogle = useCallback(async () => {
-    await signInWithPopup(auth, googleProvider);
-  }, []);
-
   const signInWithEmail = useCallback(async (email: string, password: string) => {
-    await signInWithEmailAndPassword(auth, email.trim(), password);
+    const res = await apiRequest<{ token: string; user: AdminUser }>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email: email.trim(), password }),
+    });
+    setMemoryAuthToken(res.token);
+    setUser(res.user);
+    setIsAdmin(res.user.role === 'main_admin');
   }, []);
 
-  const resetAdminPassword = useCallback(async (email: string) => {
-    await sendPasswordResetEmail(auth, email.trim());
+  const setupInitialAdmin = useCallback(async (email: string, password: string) => {
+    const res = await apiRequest<{ token: string; user: AdminUser }>('/api/auth/setup', {
+      method: 'POST',
+      body: JSON.stringify({ email: email.trim(), password }),
+    });
+    setMemoryAuthToken(res.token);
+    setUser(res.user);
+    setIsAdmin(res.user.role === 'main_admin');
+  }, []);
+
+  const changeAdminPassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    const res = await apiRequest<{ ok: boolean; token?: string }>('/api/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    if (res.token) {
+      setMemoryAuthToken(res.token);
+    }
   }, []);
 
   const logout = useCallback(async () => {
-    await signOut(auth);
+    try {
+      await apiRequest('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // ignore offline logout
+    }
+    setMemoryAuthToken(null);
+    setUser(null);
+    setIsAdmin(false);
   }, []);
 
   const toggleCompare = useCallback(
@@ -215,9 +237,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       user,
       authReady,
       isAdmin,
-      signInWithGoogle,
       signInWithEmail,
-      resetAdminPassword,
+      setupInitialAdmin,
+      changeAdminPassword,
       logout,
       siteSettings,
       refreshSiteSettings,
@@ -236,9 +258,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       user,
       authReady,
       isAdmin,
-      signInWithGoogle,
       signInWithEmail,
-      resetAdminPassword,
+      setupInitialAdmin,
+      changeAdminPassword,
       logout,
       siteSettings,
       refreshSiteSettings,

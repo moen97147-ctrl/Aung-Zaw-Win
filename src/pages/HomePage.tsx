@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   Mail,
   MapPin,
   Phone,
@@ -22,6 +23,7 @@ import {
   SEED_SERVICES,
   SEED_SOLUTIONS,
   SEED_ARTICLES,
+  XING_TAI_MAPS_URL,
 } from '../data/seedData';
 import { getLocalized } from '../lib/format';
 import {
@@ -34,7 +36,7 @@ import {
   listReviews,
   listServices,
   listSolutions,
-} from '../services/firestore';
+} from '../services/api';
 import type {
   Article,
   BannerSlide,
@@ -255,7 +257,7 @@ export function HomePage() {
       {/* 1. Multi-Slide Hero Banner */}
       {vis.hero && activeSlide && (
         <section className="relative bg-[#0B203A] text-white overflow-hidden">
-          <div className="relative min-h-[540px] lg:min-h-[620px] flex items-center">
+          <div className="relative min-h-[480px] sm:min-h-[540px] lg:min-h-[620px] flex items-center">
             {banners.map((slide, idx) => (
               <img
                 key={slide.id}
@@ -269,11 +271,11 @@ export function HomePage() {
               />
             ))}
             <div
-              className="absolute inset-0 bg-gradient-to-r from-[#0B203A]/90 via-[#0B203A]/68 to-[#0B203A]/20"
+              className="absolute inset-0 bg-gradient-to-r from-[#0B203A]/92 via-[#0B203A]/72 to-[#0B203A]/25"
               aria-hidden="true"
             />
 
-            <div className="relative z-10 max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-24">
+            <div className="relative z-10 max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-24 sm:py-20 lg:py-24">
               <div className="max-w-2xl">
                 <p
                   key={`kicker-${activeSlide.id}`}
@@ -283,10 +285,10 @@ export function HomePage() {
                 </p>
                 <h1
                   aria-label={activeHeadline}
-                  className={`mt-3 text-[clamp(2.15rem,4.2vw,3.65rem)] font-bold tracking-tight text-white [text-wrap:initial] ${
+                  className={`mt-3 text-[clamp(1.65rem,4.3vw,3.65rem)] font-bold tracking-tight text-white [text-wrap:initial] ${
                     lang === 'my'
-                      ? 'leading-[1.32] min-h-[4.05em] sm:min-h-[2.75em]'
-                      : 'leading-[1.12] min-h-[3.4em] sm:min-h-[2.3em]'
+                      ? 'leading-[1.32] min-h-[3.9em] sm:min-h-[2.75em]'
+                      : 'leading-[1.12] min-h-[3.2em] sm:min-h-[2.3em]'
                   }`}
                 >
                   <span aria-hidden="true">{displayedHeadline}</span>
@@ -301,22 +303,22 @@ export function HomePage() {
                 </h1>
                 <p
                   key={`sub-${activeSlide.id}`}
-                  className="mt-5 text-base sm:text-lg text-white/85 leading-relaxed max-w-xl min-h-[3.5rem] transition-opacity duration-300"
+                  className="mt-4 sm:mt-5 text-sm sm:text-lg text-white/85 leading-relaxed max-w-xl min-h-[3.5rem] transition-opacity duration-300"
                 >
                   {getLocalized(activeSlide.subtitle, lang)}
                 </p>
 
-                <div className="mt-8 flex flex-wrap items-center gap-3.5">
+                <div className="mt-7 sm:mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-3.5">
                   <Link
                     to={activeSlide.ctaLink || '/products'}
-                    className="h-12 px-6 inline-flex items-center gap-2 text-sm font-semibold text-white bg-[#2391FF] hover:bg-[#127CE6] rounded-lg transition-colors whitespace-nowrap"
+                    className="w-full sm:w-auto h-11 sm:h-12 px-6 inline-flex items-center justify-center gap-2 text-sm font-semibold text-white bg-[#2391FF] hover:bg-[#127CE6] rounded-lg transition-colors whitespace-nowrap"
                   >
                     <span>{getLocalized(activeSlide.ctaLabel, lang)}</span>
                     <ArrowRight className="w-4 h-4" />
                   </Link>
                   <Link
                     to={activeSlide.secondaryLink || '/quote'}
-                    className="h-12 px-6 inline-flex items-center justify-center text-sm font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/25 rounded-lg backdrop-blur-xs transition-colors whitespace-nowrap"
+                    className="w-full sm:w-auto h-11 sm:h-12 px-6 inline-flex items-center justify-center text-sm font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/25 rounded-lg backdrop-blur-xs transition-colors whitespace-nowrap"
                   >
                     {getLocalized(activeSlide.secondaryLabel, lang)}
                   </Link>
@@ -368,10 +370,10 @@ export function HomePage() {
 
           {/* Full-width 4-column quantitative proof strip below hero split */}
           <div className="border-t border-white/12 bg-[#102D50]">
-            <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
               {siteSettings.about.stats.map((stat, i) => (
                 <div key={i} className="flex flex-col">
-                  <span className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-white">
+                  <span className="font-mono tabular-nums text-xl sm:text-3xl font-bold text-white">
                     {stat.value}
                   </span>
                   <span className="mt-1 text-xs sm:text-sm text-white/70">
@@ -386,29 +388,29 @@ export function HomePage() {
 
       {/* 2. Company Introduction (Featuring real XING TAI product hardware showcase) */}
       {vis.intro && (
-        <section className="py-16 lg:py-24 bg-white">
-          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+        <section className="py-12 sm:py-16 lg:py-24 bg-white">
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
             <div className="lg:col-span-6 flex flex-col justify-center">
               <p className="text-xs font-semibold text-[#2391FF]">
                 {getLocalized(siteSettings.companyName, lang)}
               </p>
-              <h2 className="mt-2.5 text-3xl sm:text-4xl font-bold text-[#102D50] tracking-tight leading-tight">
+              <h2 className="mt-2.5 text-2xl sm:text-3xl lg:text-4xl font-bold text-[#102D50] tracking-tight leading-tight">
                 {getLocalized(siteSettings.homepage.introTitle, lang)}
               </h2>
-              <p className="mt-5 text-[15.5px] text-[#102D50]/75 leading-relaxed">
+              <p className="mt-4 sm:mt-5 text-[15px] sm:text-[15.5px] text-[#102D50]/75 leading-relaxed">
                 {getLocalized(siteSettings.homepage.introBody, lang)}
               </p>
-              <div className="mt-7 flex flex-wrap items-center gap-4">
+              <div className="mt-6 sm:mt-7 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4">
                 <Link
                   to="/about"
-                  className="h-11 px-5 inline-flex items-center gap-2 text-sm font-semibold text-white bg-[#102D50] hover:bg-[#0B203A] rounded-lg transition-colors"
+                  className="w-full sm:w-auto h-11 px-5 inline-flex items-center justify-center gap-2 text-sm font-semibold text-white bg-[#102D50] hover:bg-[#0B203A] rounded-lg transition-colors"
                 >
                   {t.nav.about}
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
                   to="/calculators"
-                  className="h-11 px-5 inline-flex items-center gap-2 text-sm font-semibold text-[#102D50] border border-[#102D50]/18 hover:bg-[#F5F7FA] rounded-lg transition-colors"
+                  className="w-full sm:w-auto h-11 px-5 inline-flex items-center justify-center gap-2 text-sm font-semibold text-[#102D50] border border-[#102D50]/18 hover:bg-[#F5F7FA] rounded-lg transition-colors"
                 >
                   <Calculator className="w-4 h-4 text-[#2391FF]" />
                   {t.home.tryCalculators}
@@ -416,7 +418,7 @@ export function HomePage() {
               </div>
             </div>
 
-            <div className="lg:col-span-6 grid grid-cols-2 gap-4">
+            <div className="lg:col-span-6 grid grid-cols-2 gap-3 sm:gap-4">
               <div className="col-span-1 aspect-[4/5] rounded-xl overflow-hidden border border-[#102D50]/10">
                 <ResilientImage
                   src={ASSETS.allInOne10kw}
@@ -425,7 +427,7 @@ export function HomePage() {
                   containerClassName="w-full h-full"
                 />
               </div>
-              <div className="col-span-1 flex flex-col gap-4">
+              <div className="col-span-1 flex flex-col gap-3 sm:gap-4">
                 <div className="flex-1 rounded-xl overflow-hidden border border-[#102D50]/10">
                   <ResilientImage
                     src={ASSETS.battery400}
@@ -450,9 +452,9 @@ export function HomePage() {
 
       {/* 3. Product Category Overview */}
       {vis.categories && (
-        <section className="py-16 lg:py-20 bg-[#F5F7FA] border-y border-[#102D50]/8">
+        <section className="py-12 sm:py-16 lg:py-20 bg-[#F5F7FA] border-y border-[#102D50]/8">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-10">
               <div>
                 <p className="text-xs font-semibold text-[#2391FF]">{t.home.categoriesKicker}</p>
                 <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-[#102D50] tracking-tight">
@@ -504,9 +506,9 @@ export function HomePage() {
 
       {/* 4. Featured Products (Strictly live from Firestore) */}
       {vis.featuredProducts && (
-        <section className="py-16 lg:py-22 bg-white">
+        <section className="py-12 sm:py-16 lg:py-22 bg-white">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-10">
               <div>
                 <p className="text-xs font-semibold text-[#2391FF]">{t.home.featuredKicker}</p>
                 <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-[#102D50] tracking-tight">
@@ -544,7 +546,7 @@ export function HomePage() {
                 ))}
               </div>
             ) : (
-              <div className="bg-[#F5F7FA] border border-[#102D50]/12 rounded-xl p-8 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div className="bg-[#F5F7FA] border border-[#102D50]/12 rounded-xl p-5 sm:p-8 lg:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div className="max-w-xl">
                   <h3 className="text-lg font-semibold text-[#102D50]">
                     {t.home.catalogPendingTitle}
@@ -553,16 +555,16 @@ export function HomePage() {
                     {t.home.catalogPendingBody}
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-3 shrink-0">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 shrink-0">
                   <Link
                     to="/admin"
-                    className="h-10 px-5 inline-flex items-center text-sm font-semibold text-white bg-[#2391FF] hover:bg-[#127CE6] rounded-lg"
+                    className="w-full sm:w-auto h-10 px-5 inline-flex items-center justify-center text-sm font-semibold text-white bg-[#2391FF] hover:bg-[#127CE6] rounded-lg"
                   >
                     {t.home.adminOpenBtn}
                   </Link>
                   <Link
                     to="/quote"
-                    className="h-10 px-5 inline-flex items-center text-sm font-semibold text-[#102D50] bg-white border border-[#102D50]/18 rounded-lg hover:bg-[#EDF2F7]"
+                    className="w-full sm:w-auto h-10 px-5 inline-flex items-center justify-center text-sm font-semibold text-[#102D50] bg-white border border-[#102D50]/18 rounded-lg hover:bg-[#EDF2F7]"
                   >
                     {t.common.requestQuote}
                   </Link>
@@ -607,9 +609,9 @@ export function HomePage() {
 
       {/* 6. Solar Solutions (Asymmetric Bento Grid) */}
       {vis.solutions && (
-        <section className="py-16 lg:py-22 bg-white">
+        <section className="py-12 sm:py-16 lg:py-22 bg-white">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-10">
               <div>
                 <p className="text-xs font-semibold text-[#2391FF]">{t.home.solutionsKicker}</p>
                 <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-[#102D50] tracking-tight">
@@ -633,7 +635,7 @@ export function HomePage() {
                 <Link
                   key={sol.id}
                   to={`/solutions/${sol.slug}`}
-                  className={`group relative rounded-xl overflow-hidden border border-[#102D50]/10 min-h-[260px] flex flex-col justify-end p-6 ${
+                  className={`group relative rounded-xl overflow-hidden border border-[#102D50]/10 min-h-[220px] sm:min-h-[260px] flex flex-col justify-end p-5 sm:p-6 ${
                     idx === 0 ? 'lg:col-span-2' : 'lg:col-span-1'
                   }`}
                 >
@@ -665,8 +667,8 @@ export function HomePage() {
 
       {/* 7. Installation Services (Clean Editorial Numbered List) */}
       {vis.services && (
-        <section className="py-16 lg:py-22 bg-[#F5F7FA] border-y border-[#102D50]/8">
-          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+        <section className="py-12 sm:py-16 lg:py-22 bg-[#F5F7FA] border-y border-[#102D50]/8">
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             <div className="lg:col-span-5 lg:sticky lg:top-24">
               <p className="text-xs font-semibold text-[#2391FF]">{t.home.servicesKicker}</p>
               <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-[#102D50] tracking-tight">
@@ -675,7 +677,7 @@ export function HomePage() {
               <p className="mt-3 text-sm text-[#102D50]/70 leading-relaxed">
                 {t.home.servicesSubtitle}
               </p>
-              <div className="mt-6 aspect-[3/1] rounded-xl overflow-hidden border border-[#102D50]/10">
+              <div className="mt-6 aspect-[16/9] sm:aspect-[3/1] rounded-xl overflow-hidden border border-[#102D50]/10">
                 <ResilientImage
                   src={ASSETS.serviceTeam}
                   alt="XING TAI Solar Installation Team"
@@ -684,7 +686,7 @@ export function HomePage() {
               </div>
               <Link
                 to="/services"
-                className="mt-6 h-11 px-5 inline-flex items-center gap-2 text-sm font-semibold text-white bg-[#102D50] hover:bg-[#0B203A] rounded-lg"
+                className="mt-6 w-full sm:w-auto h-11 px-5 inline-flex items-center justify-center gap-2 text-sm font-semibold text-white bg-[#102D50] hover:bg-[#0B203A] rounded-lg"
               >
                 {t.home.viewAllServices}
                 <ArrowRight className="w-4 h-4" />
@@ -696,16 +698,16 @@ export function HomePage() {
                 <Link
                   key={svc.id}
                   to={`/services/${svc.slug}`}
-                  className="group py-5 flex items-start justify-between gap-4 hover:bg-white/70 px-3 -mx-3 rounded-lg transition-colors"
+                  className="group py-4 sm:py-5 flex items-start justify-between gap-3 sm:gap-4 hover:bg-white/70 px-2 sm:px-3 mx-0 sm:-mx-3 rounded-lg transition-colors"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <h3 className="text-base font-semibold text-[#102D50] group-hover:text-[#2391FF] transition-colors">
                       <span className="font-mono text-xs text-[#2391FF] mr-2.5">
                         {String(idx + 1).padStart(2, '0')}.
                       </span>
                       {getLocalized(svc.title, lang)}
                     </h3>
-                    <p className="mt-1 text-sm text-[#102D50]/70 leading-relaxed pl-7">
+                    <p className="mt-1 text-sm text-[#102D50]/70 leading-relaxed pl-6 sm:pl-7">
                       {getLocalized(svc.summary, lang)}
                     </p>
                   </div>
@@ -788,7 +790,8 @@ export function HomePage() {
                       alt={getLocalized(proj.title, lang)}
                       fit={
                         proj.coverImage === ASSETS.projectHteewunWall ||
-                        proj.coverImage === ASSETS.projectTanaiRoom
+                        proj.coverImage === ASSETS.projectTanaiRoom ||
+                        proj.coverImage === ASSETS.projectShadawngBocRoom
                           ? 'contain'
                           : 'cover'
                       }
@@ -919,9 +922,9 @@ export function HomePage() {
 
       {/* 12. Frequently Asked Questions */}
       {vis.faqs && faqs.length > 0 && (
-        <section className="py-16 bg-[#F5F7FA] border-t border-[#102D50]/8">
+        <section className="py-12 sm:py-16 bg-[#F5F7FA] border-t border-[#102D50]/8">
           <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-10">
+            <div className="text-center mb-8 sm:mb-10">
               <p className="text-xs font-semibold text-[#2391FF]">{t.home.faqKicker}</p>
               <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-[#102D50] tracking-tight">
                 {t.home.faqTitle}
@@ -937,7 +940,7 @@ export function HomePage() {
                       type="button"
                       onClick={() => setOpenFaqId(isOpen ? '' : faq.id)}
                       aria-expanded={isOpen}
-                      className="w-full px-6 py-4.5 text-left flex items-center justify-between gap-4 hover:bg-[#F5F7FA]/60 transition-colors cursor-pointer"
+                      className="w-full px-4 sm:px-6 py-4 text-left flex items-center justify-between gap-4 hover:bg-[#F5F7FA]/60 transition-colors cursor-pointer"
                     >
                       <span className="text-sm sm:text-[15px] font-semibold text-[#102D50]">
                         {getLocalized(faq.question, lang)}
@@ -949,7 +952,7 @@ export function HomePage() {
                       />
                     </button>
                     {isOpen && (
-                      <div className="px-6 pb-5 text-sm text-[#102D50]/75 leading-relaxed">
+                      <div className="px-4 sm:px-6 pb-5 text-sm text-[#102D50]/75 leading-relaxed">
                         {getLocalized(faq.answer, lang)}
                       </div>
                     )}
@@ -963,7 +966,7 @@ export function HomePage() {
 
       {/* 13. Request a Quote CTA */}
       {vis.cta && (
-        <section className="bg-[#102D50] text-white py-14 lg:py-16">
+        <section className="bg-[#102D50] text-white py-12 sm:py-14 lg:py-16">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="max-w-2xl">
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
@@ -973,17 +976,17 @@ export function HomePage() {
                 {getLocalized(siteSettings.homepage.ctaBody, lang)}
               </p>
             </div>
-            <div className="flex flex-wrap gap-3 shrink-0">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 shrink-0">
               <Link
                 to="/quote?type=system_quote"
-                className="h-12 px-6 inline-flex items-center gap-2 text-sm font-semibold text-white bg-[#2391FF] hover:bg-[#127CE6] rounded-lg transition-colors whitespace-nowrap"
+                className="w-full sm:w-auto h-11 sm:h-12 px-6 inline-flex items-center justify-center gap-2 text-sm font-semibold text-white bg-[#2391FF] hover:bg-[#127CE6] rounded-lg transition-colors whitespace-nowrap"
               >
                 {t.common.requestQuote}
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
                 to="/calculators"
-                className="h-12 px-6 inline-flex items-center text-sm font-semibold text-white border border-white/25 hover:bg-white/10 rounded-lg transition-colors whitespace-nowrap"
+                className="w-full sm:w-auto h-11 sm:h-12 px-6 inline-flex items-center justify-center text-sm font-semibold text-white border border-white/25 hover:bg-white/10 rounded-lg transition-colors whitespace-nowrap"
               >
                 {t.home.tryCalculators}
               </Link>
@@ -994,8 +997,8 @@ export function HomePage() {
 
       {/* 14. Contact Section */}
       {vis.contact && (
-        <section className="py-16 lg:py-22 bg-white">
-          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+        <section className="py-12 sm:py-16 lg:py-22 bg-white">
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             <div className="lg:col-span-5 space-y-5">
               <p className="text-xs font-semibold text-[#2391FF]">{t.home.contactKicker}</p>
               <h2 className="text-2xl sm:text-3xl font-bold text-[#102D50] tracking-tight">
@@ -1008,16 +1011,25 @@ export function HomePage() {
               <div className="pt-3 space-y-4 text-sm">
                 <div className="flex items-start gap-3">
                   <MapPin className="w-4 h-4 text-[#2391FF] shrink-0 mt-1" />
-                  <div>
+                  <div className="min-w-0">
                     <p className="font-semibold text-[#102D50]">{t.contact.addressLabel}</p>
                     <p className="text-[#102D50]/72 mt-0.5">
                       {getLocalized(siteSettings.address, lang)}
                     </p>
+                    <a
+                      href={XING_TAI_MAPS_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#2391FF] hover:text-[#127CE6]"
+                    >
+                      <span>{t.footer.openMaps}</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
                   <Phone className="w-4 h-4 text-[#2391FF] shrink-0 mt-1" />
-                  <div>
+                  <div className="min-w-0">
                     <p className="font-semibold text-[#102D50]">{t.contact.phoneLabel}</p>
                     <div className="mt-0.5 flex flex-col gap-0.5 font-mono tabular-nums text-[#102D50]/80">
                       {siteSettings.phones.map((ph) => (
@@ -1030,11 +1042,11 @@ export function HomePage() {
                 </div>
                 <div className="flex items-start gap-3">
                   <Mail className="w-4 h-4 text-[#2391FF] shrink-0 mt-1" />
-                  <div>
+                  <div className="min-w-0">
                     <p className="font-semibold text-[#102D50]">{t.contact.emailLabel}</p>
                     <a
                       href={`mailto:${siteSettings.email}`}
-                      className="text-[#102D50]/80 hover:text-[#2391FF] mt-0.5 block"
+                      className="text-[#102D50]/80 hover:text-[#2391FF] mt-0.5 block break-all"
                     >
                       {siteSettings.email}
                     </a>
@@ -1043,7 +1055,7 @@ export function HomePage() {
               </div>
             </div>
 
-            <div className="lg:col-span-7 bg-[#F5F7FA] border border-[#102D50]/10 rounded-xl p-6 sm:p-8">
+            <div className="lg:col-span-7 bg-[#F5F7FA] border border-[#102D50]/10 rounded-xl p-5 sm:p-8">
               <QuoteForm mode="system_quote" compact />
             </div>
           </div>

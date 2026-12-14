@@ -1,4 +1,4 @@
-import type { Language, LocalizedText } from '../types/models';
+import type { AppTimestamp, Language, LocalizedText } from '../types/models';
 
 export function getLocalized(text: LocalizedText | undefined | null, lang: Language): string {
   if (!text) return '';
@@ -47,6 +47,19 @@ export function generateInquiryReference(): string {
   return `XT-${yy}${mm}${dd}-${suffix}`;
 }
 
+export function generateJobApplicationReference(): string {
+  const now = new Date();
+  const yy = String(now.getFullYear()).slice(-2);
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let suffix = '';
+  for (let i = 0; i < 6; i++) {
+    suffix += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return `XT-JOB-${yy}${mm}${dd}-${suffix}`;
+}
+
 export function isValidPhone(phone: string): boolean {
   const trimmed = phone.trim();
   return trimmed.length >= 6 && trimmed.length <= 30 && /^[0-9+\-\s()]+$/.test(trimmed);
@@ -70,9 +83,25 @@ export function formatFileSize(bytes: number): string {
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-export function formatTimestamp(ts: { toDate?: () => Date } | null | undefined, lang: Language): string {
-  if (!ts || typeof ts.toDate !== 'function') return '—';
-  const date = ts.toDate();
+export function toTimestampMillis(ts: AppTimestamp | undefined): number {
+  if (ts === null || ts === undefined) return 0;
+  if (typeof ts === 'number') return Number.isFinite(ts) ? ts : 0;
+  if (typeof ts === 'string') {
+    const parsed = Date.parse(ts);
+    return Number.isNaN(parsed) ? 0 : parsed;
+  }
+  if (typeof ts === 'object') {
+    if (typeof ts.toMillis === 'function') return ts.toMillis();
+    if (typeof ts.toDate === 'function') return ts.toDate().getTime();
+    if (typeof ts.seconds === 'number') return ts.seconds * 1000;
+  }
+  return 0;
+}
+
+export function formatTimestamp(ts: AppTimestamp | undefined, lang: Language): string {
+  const ms = toTimestampMillis(ts);
+  if (!ms) return '—';
+  const date = new Date(ms);
   return date.toLocaleDateString(lang === 'my' ? 'my-MM' : 'en-GB', {
     year: 'numeric',
     month: 'short',

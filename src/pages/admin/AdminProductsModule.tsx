@@ -20,7 +20,7 @@ import {
   saveCategory,
   saveProduct,
   uploadStorageFile,
-} from '../../services/firestore';
+} from '../../services/api';
 import { formatCompactMMK, slugify } from '../../lib/format';
 import { ResilientImage } from '../../components/ResilientImage';
 import { MultiMediaField, SingleMediaField } from './AdminMediaPicker';
@@ -103,10 +103,21 @@ export function AdminProductsModule({ products, categories, onReload }: AdminPro
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const pdfInputRef = useRef<HTMLInputElement>(null);
 
+  const retiredStarterProducts = useMemo(() => {
+    const retired = new Set([
+      '585w-ntype-bifacial-panel',
+      'xt-battery-51v-200ah',
+      'xt-battery-51v-600ah',
+    ]);
+    return products.filter((p) => retired.has(p.id));
+  }, [products]);
+
   const missingStarterProducts = useMemo(() => {
     const existingIds = new Set(products.map((p) => p.id));
     return SEED_PRODUCTS.filter((sp) => !existingIds.has(sp.id));
   }, [products]);
+
+  const pendingCatalogSyncCount = missingStarterProducts.length + retiredStarterProducts.length;
 
   const categoryMap = useMemo(() => {
     const m = new Map<string, Category>();
@@ -133,7 +144,7 @@ export function AdminProductsModule({ products, categories, onReload }: AdminPro
   };
 
   const handlePublishMissing = async () => {
-    if (missingStarterProducts.length === 0) return;
+    if (pendingCatalogSyncCount === 0) return;
     setSyncingMissing(true);
     setFeedback(null);
     try {
@@ -143,8 +154,8 @@ export function AdminProductsModule({ products, categories, onReload }: AdminPro
       flash(
         'ok',
         added > 0
-          ? `Added ${added} new product${added === 1 ? '' : 's'} to Cloud Firestore without modifying existing items.`
-          : 'All starter products are already present in Cloud Firestore.'
+          ? `Synced ${added} catalog update${added === 1 ? '' : 's'} to MySQL Database without modifying your custom items or prices.`
+          : 'All starter products are already synced in MySQL Database.'
       );
     } catch (err) {
       flash('err', err instanceof Error ? err.message : 'Unable to publish new starter products.');
@@ -326,7 +337,7 @@ export function AdminProductsModule({ products, categories, onReload }: AdminPro
                 isNew: true,
               })
             }
-            className="inline-flex items-center justify-center gap-2 rounded-md bg-[#2391FF] px-4 py-2 text-sm font-semibold text-white hover:bg-[#197DE2]"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-md bg-[#2391FF] px-4 py-2 text-sm font-semibold text-white hover:bg-[#197DE2]"
           >
             <Plus className="w-4 h-4" />
             Add Product
@@ -335,7 +346,7 @@ export function AdminProductsModule({ products, categories, onReload }: AdminPro
           <button
             type="button"
             onClick={() => setEditingCategory({ data: emptyCategory(), isNew: true })}
-            className="inline-flex items-center justify-center gap-2 rounded-md bg-[#2391FF] px-4 py-2 text-sm font-semibold text-white hover:bg-[#197DE2]"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-md bg-[#2391FF] px-4 py-2 text-sm font-semibold text-white hover:bg-[#197DE2]"
           >
             <Plus className="w-4 h-4" />
             Add Category
@@ -360,24 +371,35 @@ export function AdminProductsModule({ products, categories, onReload }: AdminPro
 
       {subTab === 'products' ? (
         <div className="space-y-4">
-          {missingStarterProducts.length > 0 && (
+          {pendingCatalogSyncCount > 0 && (
             <div className="rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-12 h-12 rounded border border-[#BFDBFE] bg-white overflow-hidden shrink-0">
                   <ResilientImage
-                    src={missingStarterProducts[0].images[0]}
-                    alt={missingStarterProducts[0].name.en}
+                    src={
+                      missingStarterProducts[0]?.images[0] ||
+                      retiredStarterProducts[0]?.images[0]
+                    }
+                    alt={
+                      missingStarterProducts[0]?.name.en ||
+                      retiredStarterProducts[0]?.name.en ||
+                      'Catalog Sync'
+                    }
                     fit="contain"
                     containerClassName="w-full h-full"
                   />
                 </div>
                 <div className="min-w-0">
                   <div className="text-sm font-bold text-[#102D50]">
-                    {missingStarterProducts.length} New Product
-                    {missingStarterProducts.length === 1 ? '' : 's'} Ready to Publish
+                    {pendingCatalogSyncCount} Catalog Update
+                    {pendingCatalogSyncCount === 1 ? '' : 's'} Ready to Sync
                   </div>
                   <div className="text-xs text-[#334155] truncate">
-                    {missingStarterProducts.map((p) => p.name.en).join(', ')} — adds only missing items without overwriting your edits.
+                    {[
+                      ...missingStarterProducts.map((p) => p.name.en),
+                      ...retiredStarterProducts.map((p) => `Retire ${p.name.en}`),
+                    ].join(', ')}{' '}
+                    — updates starter entries without overwriting your edits.
                   </div>
                 </div>
               </div>
@@ -385,10 +407,10 @@ export function AdminProductsModule({ products, categories, onReload }: AdminPro
                 type="button"
                 disabled={syncingMissing}
                 onClick={() => void handlePublishMissing()}
-                className="inline-flex items-center justify-center gap-2 rounded-md bg-[#2391FF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#197DE2] disabled:opacity-60 shrink-0"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-md bg-[#2391FF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#197DE2] disabled:opacity-60 shrink-0"
               >
                 {syncingMissing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
-                Publish to Catalog
+                Sync Catalog
               </button>
             </div>
           )}
@@ -434,7 +456,7 @@ export function AdminProductsModule({ products, categories, onReload }: AdminPro
                 {filteredProducts.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-4 py-12 text-center text-sm text-[#64748B]">
-                      No products found in Firestore. Use &ldquo;Add Product&rdquo; or run &ldquo;Publish Starter
+                      No products found in MySQL Database. Use &ldquo;Add Product&rdquo; or run &ldquo;Publish Starter
                       Catalog&rdquo; from the Overview tab.
                     </td>
                   </tr>
@@ -644,22 +666,22 @@ export function AdminProductsModule({ products, categories, onReload }: AdminPro
 
       {/* Product Editor Modal */}
       {editingProduct && (
-        <div className="fixed inset-0 z-50 bg-[#0B203A]/50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#0B203A]/50 flex items-center justify-center p-2 sm:p-4">
           <div className="w-full max-w-4xl max-h-[92vh] rounded-lg bg-white border border-[#E2E8F0] shadow-xl flex flex-col">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
-              <h2 className="font-display text-lg font-bold text-[#102D50]">
+            <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] px-4 sm:px-6 py-3 sm:py-4">
+              <h2 className="font-display text-base sm:text-lg font-bold text-[#102D50] truncate">
                 {editingProduct.isNew ? 'Add New Product' : `Edit Product: ${editingProduct.data.name.en}`}
               </h2>
               <button
                 type="button"
                 onClick={() => setEditingProduct(null)}
-                className="p-1 text-[#64748B] hover:text-[#102D50]"
+                className="p-1 text-[#64748B] hover:text-[#102D50] shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 sm:space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-[#102D50]/80 mb-1">
@@ -819,7 +841,7 @@ export function AdminProductsModule({ products, categories, onReload }: AdminPro
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-6 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-sm">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-6 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-sm">
                 <label className="inline-flex items-center gap-2 font-medium text-[#102D50] cursor-pointer">
                   <input
                     type="checkbox"
@@ -944,7 +966,7 @@ export function AdminProductsModule({ products, categories, onReload }: AdminPro
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#102D50]">
                   Technical Specifications
                 </h3>
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-5 gap-3">
                   <div>
                     <label className="block text-[11px] font-medium text-[#475569] mb-1">Power (kW)</label>
                     <input
@@ -1202,7 +1224,7 @@ export function AdminProductsModule({ products, categories, onReload }: AdminPro
                     type="button"
                     disabled={uploadingPdf}
                     onClick={() => pdfInputRef.current?.click()}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-medium text-[#102D50] hover:bg-[#F5F7FA]"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-md border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-medium text-[#102D50] hover:bg-[#F5F7FA]"
                   >
                     {uploadingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
                     Upload PDF
@@ -1211,11 +1233,11 @@ export function AdminProductsModule({ products, categories, onReload }: AdminPro
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 border-t border-[#E2E8F0] px-6 py-4 bg-[#F8FAFC]">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5 sm:gap-3 border-t border-[#E2E8F0] px-4 sm:px-6 py-3.5 sm:py-4 bg-[#F8FAFC]">
               <button
                 type="button"
                 onClick={() => setEditingProduct(null)}
-                className="rounded-md border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-medium text-[#102D50] hover:bg-[#F5F7FA]"
+                className="w-full sm:w-auto rounded-md border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-medium text-[#102D50] hover:bg-[#F5F7FA]"
               >
                 Cancel
               </button>
@@ -1223,7 +1245,7 @@ export function AdminProductsModule({ products, categories, onReload }: AdminPro
                 type="button"
                 disabled={saving}
                 onClick={() => void handleSaveProduct()}
-                className="inline-flex items-center gap-2 rounded-md bg-[#2391FF] px-5 py-2 text-sm font-semibold text-white hover:bg-[#197DE2] disabled:opacity-60"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-md bg-[#2391FF] px-5 py-2 text-sm font-semibold text-white hover:bg-[#197DE2] disabled:opacity-60"
               >
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                 Save Product
@@ -1235,17 +1257,17 @@ export function AdminProductsModule({ products, categories, onReload }: AdminPro
 
       {/* Category Editor Modal */}
       {editingCategory && (
-        <div className="fixed inset-0 z-50 bg-[#0B203A]/50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#0B203A]/50 flex items-center justify-center p-2 sm:p-4">
           <div className="w-full max-w-2xl max-h-[90vh] rounded-lg bg-white border border-[#E2E8F0] shadow-xl flex flex-col">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
-              <h2 className="font-display text-lg font-bold text-[#102D50]">
+            <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] px-4 sm:px-6 py-3 sm:py-4">
+              <h2 className="font-display text-base sm:text-lg font-bold text-[#102D50] truncate">
                 {editingCategory.isNew ? 'Add Category' : `Edit Category: ${editingCategory.data.name.en}`}
               </h2>
-              <button type="button" onClick={() => setEditingCategory(null)}>
+              <button type="button" onClick={() => setEditingCategory(null)} className="p-1 shrink-0">
                 <X className="w-5 h-5 text-[#64748B]" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-[#102D50]/80 mb-1">
@@ -1386,11 +1408,11 @@ export function AdminProductsModule({ products, categories, onReload }: AdminPro
                 Published
               </label>
             </div>
-            <div className="flex justify-end gap-3 border-t border-[#E2E8F0] px-6 py-4 bg-[#F8FAFC]">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5 sm:gap-3 border-t border-[#E2E8F0] px-4 sm:px-6 py-3.5 sm:py-4 bg-[#F8FAFC]">
               <button
                 type="button"
                 onClick={() => setEditingCategory(null)}
-                className="rounded-md border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-medium text-[#102D50]"
+                className="w-full sm:w-auto rounded-md border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-medium text-[#102D50]"
               >
                 Cancel
               </button>
@@ -1398,7 +1420,7 @@ export function AdminProductsModule({ products, categories, onReload }: AdminPro
                 type="button"
                 disabled={saving}
                 onClick={() => void handleSaveCategory()}
-                className="inline-flex items-center gap-2 rounded-md bg-[#2391FF] px-5 py-2 text-sm font-semibold text-white hover:bg-[#197DE2] disabled:opacity-60"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-md bg-[#2391FF] px-5 py-2 text-sm font-semibold text-white hover:bg-[#197DE2] disabled:opacity-60"
               >
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                 Save Category

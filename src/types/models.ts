@@ -1,4 +1,8 @@
-import type { Timestamp } from 'firebase/firestore/lite';
+export type AppTimestamp =
+  | number
+  | string
+  | { toDate?: () => Date; toMillis?: () => number; seconds?: number }
+  | null;
 
 export type Language = 'en' | 'my';
 
@@ -40,8 +44,8 @@ export interface Product {
   published: boolean;
   availability: AvailabilityStatus;
   sortOrder: number;
-  createdAt?: Timestamp | null;
-  updatedAt?: Timestamp | null;
+  createdAt?: AppTimestamp | null;
+  updatedAt?: AppTimestamp | null;
 }
 
 export interface Category {
@@ -52,8 +56,8 @@ export interface Category {
   image: string;
   sortOrder: number;
   published: boolean;
-  createdAt?: Timestamp | null;
-  updatedAt?: Timestamp | null;
+  createdAt?: AppTimestamp | null;
+  updatedAt?: AppTimestamp | null;
 }
 
 export type InquiryType = 'product_quote' | 'system_quote' | 'installation' | 'general_contact';
@@ -86,8 +90,8 @@ export interface Inquiry {
   status: InquiryStatus;
   adminNotes: string;
   quotedAmountMMK: number;
-  createdAt?: Timestamp | null;
-  updatedAt?: Timestamp | null;
+  createdAt?: AppTimestamp | null;
+  updatedAt?: AppTimestamp | null;
 }
 
 export type ProjectCategory =
@@ -112,8 +116,8 @@ export interface Project {
   gallery: string[];
   featured: boolean;
   published: boolean;
-  createdAt?: Timestamp | null;
-  updatedAt?: Timestamp | null;
+  createdAt?: AppTimestamp | null;
+  updatedAt?: AppTimestamp | null;
 }
 
 export interface ServiceItem {
@@ -127,8 +131,8 @@ export interface ServiceItem {
   image: string;
   sortOrder: number;
   published: boolean;
-  createdAt?: Timestamp | null;
-  updatedAt?: Timestamp | null;
+  createdAt?: AppTimestamp | null;
+  updatedAt?: AppTimestamp | null;
 }
 
 export interface SolutionItem {
@@ -145,8 +149,8 @@ export interface SolutionItem {
   image: string;
   sortOrder: number;
   published: boolean;
-  createdAt?: Timestamp | null;
-  updatedAt?: Timestamp | null;
+  createdAt?: AppTimestamp | null;
+  updatedAt?: AppTimestamp | null;
 }
 
 export interface Article {
@@ -162,8 +166,8 @@ export interface Article {
   seoDescription: string;
   status: 'draft' | 'published';
   published: boolean;
-  createdAt?: Timestamp | null;
-  updatedAt?: Timestamp | null;
+  createdAt?: AppTimestamp | null;
+  updatedAt?: AppTimestamp | null;
 }
 
 export interface FaqItem {
@@ -173,8 +177,8 @@ export interface FaqItem {
   answer: LocalizedText;
   sortOrder: number;
   published: boolean;
-  createdAt?: Timestamp | null;
-  updatedAt?: Timestamp | null;
+  createdAt?: AppTimestamp | null;
+  updatedAt?: AppTimestamp | null;
 }
 
 export interface ReviewItem {
@@ -187,8 +191,8 @@ export interface ReviewItem {
   rating: number;
   sortOrder: number;
   published: boolean;
-  createdAt?: Timestamp | null;
-  updatedAt?: Timestamp | null;
+  createdAt?: AppTimestamp | null;
+  updatedAt?: AppTimestamp | null;
 }
 
 export interface BannerSlide {
@@ -203,8 +207,8 @@ export interface BannerSlide {
   image: string;
   sortOrder: number;
   published: boolean;
-  createdAt?: Timestamp | null;
-  updatedAt?: Timestamp | null;
+  createdAt?: AppTimestamp | null;
+  updatedAt?: AppTimestamp | null;
 }
 
 export type DownloadResourceType = 'datasheet' | 'manual' | 'warranty' | 'guide' | 'catalog';
@@ -220,8 +224,8 @@ export interface DownloadItem {
   productId: string;
   productName: string;
   published: boolean;
-  createdAt?: Timestamp | null;
-  updatedAt?: Timestamp | null;
+  createdAt?: AppTimestamp | null;
+  updatedAt?: AppTimestamp | null;
 }
 
 export interface WhyChooseItem {
@@ -288,5 +292,101 @@ export interface SiteSettings {
     vision: LocalizedText;
     stats: AboutStat[];
   };
-  updatedAt?: Timestamp | null;
+  updatedAt?: AppTimestamp | null;
+}
+
+export type EmploymentType = 'full_time' | 'part_time' | 'contract' | 'internship';
+export type JobPositionStatus = 'open' | 'closed';
+
+export interface JobPosition {
+  id: string;
+  title: LocalizedText;
+  department: string;
+  employmentType: EmploymentType;
+  location: string;
+  vacancies: number;
+  description: LocalizedText;
+  responsibilities: LocalizedText;
+  requirements: LocalizedText;
+  experience: LocalizedText;
+  benefits: LocalizedText;
+  salary: string;
+  workingHours: string;
+  genderRequirement: string;
+  ageRequirement: string;
+  deadline: string;
+  status: JobPositionStatus;
+  published: boolean;
+  createdAt?: AppTimestamp | null;
+  updatedAt?: AppTimestamp | null;
+}
+
+export type JobApplicationStatus =
+  | 'new'
+  | 'under_review'
+  | 'shortlisted'
+  | 'interview'
+  | 'accepted'
+  | 'rejected';
+
+export interface ApplicationAttachment {
+  path: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+}
+
+export interface JobApplication {
+  id: string;
+  applicationReference: string;
+  fullName: string;
+  phone: string;
+  email: string;
+  address: string;
+  dateOfBirth: string;
+  positionId: string;
+  positionTitle: string;
+  preferredPosition: string;
+  expectedSalary: string;
+  education: string;
+  experience: string;
+  introduction: string;
+  cvStoragePath: string;
+  cvFileName: string;
+  cvMimeType: string;
+  cvSizeBytes: number;
+  additionalDocuments: ApplicationAttachment[];
+  privacyConsent: boolean;
+  status: JobApplicationStatus;
+  adminNotes: string;
+  submittedAt?: AppTimestamp | null;
+  updatedAt?: AppTimestamp | null;
+}
+
+export type PopupCampaignType = 'promotion' | 'event';
+
+export type PopupDisplayFrequency =
+  | 'once_per_campaign'
+  | 'once_per_session'
+  | 'once_every_24h'
+  | 'every_visit';
+
+export interface PopupCampaign {
+  id: string;
+  title: LocalizedText;
+  description: LocalizedText;
+  campaignType: PopupCampaignType;
+  posterImage: LocalizedText;
+  destinationUrl: string;
+  showViewDetails: boolean;
+  showContactUs: boolean;
+  startDate: string;
+  endDate: string;
+  frequency: PopupDisplayFrequency;
+  delaySeconds: number;
+  enabled: boolean;
+  published: boolean;
+  sortOrder: number;
+  createdAt?: AppTimestamp | null;
+  updatedAt?: AppTimestamp | null;
 }

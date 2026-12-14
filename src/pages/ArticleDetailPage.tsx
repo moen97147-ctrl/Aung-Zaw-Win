@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { SEED_ARTICLES } from '../data/seedData';
 import { getLocalized } from '../lib/format';
-import { getArticleBySlug } from '../services/firestore';
+import { getArticleBySlug } from '../services/api';
 import type { Article } from '../types/models';
 import { ResilientImage } from '../components/ResilientImage';
 import { SeoHead } from '../components/SeoHead';
@@ -91,7 +91,7 @@ export function ArticleDetailPage() {
         structuredData={jsonLd}
       />
 
-      <article className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+      <article className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
         <Link
           to="/news"
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2391FF] hover:underline mb-6"
@@ -103,7 +103,7 @@ export function ArticleDetailPage() {
         <p className="text-xs text-[#102D50]/60">
           {article.category} · <span className="font-mono">{article.publishedDate}</span>
         </p>
-        <h1 className="mt-2.5 text-3xl sm:text-4xl font-bold text-[#102D50] tracking-tight leading-tight">
+        <h1 className="mt-2.5 text-2xl sm:text-3xl lg:text-4xl font-bold text-[#102D50] tracking-tight leading-tight">
           {title}
         </h1>
         <p className="mt-4 text-base sm:text-lg text-[#102D50]/72 leading-relaxed">
@@ -111,7 +111,7 @@ export function ArticleDetailPage() {
         </p>
 
         {article.featuredImage && (
-          <div className="mt-8 aspect-[16/9] rounded-xl overflow-hidden border border-[#102D50]/10">
+          <div className="mt-6 sm:mt-8 aspect-[16/9] rounded-xl overflow-hidden border border-[#102D50]/10">
             <ResilientImage
               src={article.featuredImage}
               alt={title}
@@ -121,11 +121,11 @@ export function ArticleDetailPage() {
           </div>
         )}
 
-        <div className="mt-10 text-[15.5px] text-[#102D50]/85 leading-[1.8] whitespace-pre-line">
+        <div className="mt-8 sm:mt-10 text-[15px] sm:text-[15.5px] text-[#102D50]/85 leading-[1.8] whitespace-pre-line">
           {getLocalized(article.content, lang)}
         </div>
 
-        <div className="mt-14 pt-8 border-t border-[#102D50]/12 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="mt-10 sm:mt-14 pt-8 border-t border-[#102D50]/12 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <p className="text-sm text-[#102D50]/72">
             {lang === 'my'
               ? 'ဤအကြောင်းအရာနှင့်ပတ်သက်၍ အင်ဂျင်နီယာများနှင့် ဆွေးနွေးလိုပါသလား?'
@@ -133,7 +133,7 @@ export function ArticleDetailPage() {
           </p>
           <Link
             to="/quote"
-            className="h-10 px-5 inline-flex items-center justify-center text-sm font-semibold text-white bg-[#2391FF] hover:bg-[#127CE6] rounded-lg whitespace-nowrap"
+            className="w-full sm:w-auto h-10 px-5 inline-flex items-center justify-center text-sm font-semibold text-white bg-[#2391FF] hover:bg-[#127CE6] rounded-lg whitespace-nowrap"
           >
             {t.common.requestQuote}
           </Link>

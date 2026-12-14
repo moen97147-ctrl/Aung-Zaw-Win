@@ -29,11 +29,24 @@ const PRESET_SHOP: ApplianceRow[] = [
   { id: '5', name: 'CCTV, Printer & Router', watts: 300, qty: 1, surge: 1.2 },
 ];
 
+function getCatalogInverterLabel(kw: number, lang: 'en' | 'my'): string {
+  if (kw <= 1.5) return lang === 'my' ? '1.5KW ပါဝါစတေရှင် (XT-PS-1500)' : '1.5KW Powerstation (XT-PS-1500)';
+  if (kw <= 3) return lang === 'my' ? '3KW All In One (THE KING)' : '3KW All In One (THE KING)';
+  if (kw <= 6) return lang === 'my' ? '6KW All In One (THE KING)' : '6KW All In One (THE KING)';
+  if (kw <= 10) return lang === 'my' ? '10KW All In One သို့မဟုတ် 10KW Hybrid Inverter' : '10KW All In One (THE KING) or 10KW Hybrid Inverter';
+  if (kw <= 15) return lang === 'my' ? '15KW Hybrid ဆိုလာအင်ဗာတာ' : '15KW Hybrid Solar Inverter';
+  if (kw <= 30) return lang === 'my' ? '2× 15KW Hybrid ဆိုလာအင်ဗာတာ' : '2× 15KW Hybrid Solar Inverter (Parallel)';
+  if (kw <= 45) return lang === 'my' ? '3× 15KW Hybrid ဆိုလာအင်ဗာတာ (3-Phase 45KW)' : '3× 15KW Hybrid Solar Inverter (45KW 3-Phase)';
+  if (kw <= 130) return lang === 'my' ? '130KW 3-Phase Hybrid ဆိုလာအင်ဗာတာ' : '130KW Industrial 3-Phase Hybrid Inverter';
+  return lang === 'my' ? '150KW 3-Phase Hybrid ဆိုလာအင်ဗာတာ' : '150KW Industrial 3-Phase Hybrid Inverter';
+}
+
 export function CalculatorsPage() {
   const { lang, t } = useApp();
   const [activeTab, setActiveTab] = useState<'system' | 'battery' | 'inverter'>('system');
 
-  // A. Solar System Calculator state
+  // A. Solar System Calculator state (strictly 640W or 630W Bifacial panels)
+  const [panelTypeWatts, setPanelTypeWatts] = useState<640 | 630>(640);
   const [dailyKwh, setDailyKwh] = useState(18);
   const [peakLoadKw, setPeakLoadKw] = useState(4.5);
   const [sunHours, setSunHours] = useState(4.5);
@@ -47,26 +60,26 @@ export function CalculatorsPage() {
     const psh = Math.max(1.5, Math.min(8, sunHours));
     const load = Math.max(0.5, dailyKwh);
     const panelKw = load / (psh * eff);
-    const panels585 = Math.ceil((panelKw * 1000) / 585);
+    const panelCount = Math.ceil((panelKw * 1000) / panelTypeWatts);
     const inverterKw = Math.max(peakLoadKw * 1.25, panelKw * 0.85);
-    const stdInverterSizes = [3, 5, 6, 8, 10, 12, 15, 20, 30, 50, 80, 100];
+    const stdInverterSizes = [3, 6, 10, 15, 30, 45, 130, 150];
     const recInverter =
-      stdInverterSizes.find((s) => s >= inverterKw) || Math.ceil(inverterKw / 10) * 10;
+      stdInverterSizes.find((s) => s >= inverterKw) || Math.ceil(inverterKw / 15) * 15;
     const batteryKwh = (load * Math.max(0.25, autonomyDays)) / (dod * eff);
     return {
       panelKw: panelKw.toFixed(2),
-      panels585,
+      panelCount,
       rawInverterKw: inverterKw.toFixed(2),
       recInverter,
       batteryKwh: batteryKwh.toFixed(1),
-      modules200Ah: Math.ceil(batteryKwh / 10.24),
+      modules400Ah: Math.ceil(batteryKwh / 21),
     };
-  }, [dailyKwh, peakLoadKw, sunHours, autonomyDays, sysEfficiency, sysDod]);
+  }, [dailyKwh, peakLoadKw, sunHours, autonomyDays, sysEfficiency, sysDod, panelTypeWatts]);
 
   // B. Battery Calculator state
   const [batVoltage, setBatVoltage] = useState(51.2);
-  const [batAh, setBatAh] = useState(200);
-  const [batCount, setBatCount] = useState(2);
+  const [batAh, setBatAh] = useState(400);
+  const [batCount, setBatCount] = useState(1);
   const [batDod, setBatDod] = useState(80);
   const [batEff, setBatEff] = useState(92);
 
@@ -97,8 +110,8 @@ export function CalculatorsPage() {
     const requiredContKw = (runningWatts * 1.25) / 1000;
     const requiredForSurgeKw = totalPeakSurge / 2000; // assuming typical 2x short-term inverter surge rating
     const minKw = Math.max(requiredContKw, requiredForSurgeKw);
-    const stdSizes = [1.5, 3, 5, 6, 8, 10, 12, 15, 20, 30, 50];
-    const recommendedKw = stdSizes.find((s) => s >= minKw) || Math.ceil(minKw / 5) * 5;
+    const stdSizes = [1.5, 3, 6, 10, 15, 30, 45, 130, 150];
+    const recommendedKw = stdSizes.find((s) => s >= minKw) || Math.ceil(minKw / 15) * 15;
 
     return {
       runningWatts: Math.round(runningWatts),
@@ -126,7 +139,7 @@ export function CalculatorsPage() {
 
   const quoteSummaryLink = () => {
     if (activeTab === 'system') {
-      const msg = `Preliminary Solar System Estimate: Daily ${dailyKwh} kWh, ${sunHours}h sun, ~${sysResult.panelKw} kW PV (${sysResult.panels585}x 585W), ~${sysResult.recInverter} kW Inverter, ~${sysResult.batteryKwh} kWh battery (${sysResult.modules200Ah}x 10.24 kWh modules).`;
+      const msg = `Preliminary Solar System Estimate: Daily ${dailyKwh} kWh, ${sunHours}h sun, ~${sysResult.panelKw} kW PV (${sysResult.panelCount}x ${panelTypeWatts}W Bifacial), ${getCatalogInverterLabel(sysResult.recInverter, 'en')}, ~${sysResult.batteryKwh} kWh battery (${sysResult.modules400Ah}x 51.2V 400Ah [21 kWh] modules).`;
       return `/quote?type=system_quote&capacity=${encodeURIComponent(
         `${sysResult.recInverter} kW / ${sysResult.batteryKwh} kWh`
       )}&message=${encodeURIComponent(msg)}`;
@@ -137,9 +150,9 @@ export function CalculatorsPage() {
         `${batResult.nominalKwh} kWh Battery Bank`
       )}&message=${encodeURIComponent(msg)}`;
     }
-    const msg = `Preliminary Inverter Estimate: Continuous ${invResult.runningWatts}W, Peak Surge ${invResult.totalPeakSurge}W, Recommended >= ${invResult.recommendedKw} kW Hybrid Solar Inverter.`;
+    const msg = `Preliminary Inverter Estimate: Continuous ${invResult.runningWatts}W, Peak Surge ${invResult.totalPeakSurge}W, Recommended ${getCatalogInverterLabel(invResult.recommendedKw, 'en')}.`;
     return `/quote?type=system_quote&capacity=${encodeURIComponent(
-      `${invResult.recommendedKw} kW Hybrid Solar Inverter`
+      `${invResult.recommendedKw} kW Hybrid Solar System`
     )}&message=${encodeURIComponent(msg)}`;
   };
 
@@ -153,19 +166,19 @@ export function CalculatorsPage() {
         description={t.calculators.subtitle}
       />
 
-      <section className="bg-[#102D50] text-white py-14 lg:py-16">
+      <section className="bg-[#102D50] text-white py-10 sm:py-14 lg:py-16">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
           <p className="text-xs font-medium text-[#2391FF]">{t.nav.calculators}</p>
-          <h1 className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight">
+          <h1 className="mt-2 text-2xl sm:text-4xl font-bold tracking-tight">
             {t.calculators.title}
           </h1>
-          <p className="mt-3 text-base text-white/78 max-w-2xl leading-relaxed">
+          <p className="mt-3 text-sm sm:text-base text-white/78 max-w-2xl leading-relaxed">
             {t.calculators.subtitle}
           </p>
         </div>
       </section>
 
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6 sm:space-y-8">
         {/* Prominent Engineering Disclaimer */}
         <div className="p-4 sm:p-5 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-3 text-amber-950">
           <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
@@ -176,7 +189,7 @@ export function CalculatorsPage() {
         </div>
 
         {/* Tool Tabs */}
-        <div className="inline-flex flex-wrap gap-1 p-1 bg-[#F5F7FA] rounded-lg border border-[#102D50]/10">
+        <div className="grid grid-cols-1 sm:inline-flex w-full sm:w-auto gap-1 p-1 bg-[#F5F7FA] rounded-lg border border-[#102D50]/10">
           {(
             [
               { id: 'system', label: t.calculators.tabSystem },
@@ -188,7 +201,7 @@ export function CalculatorsPage() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-md transition-colors cursor-pointer text-center ${
                 activeTab === tab.id
                   ? 'bg-white text-[#102D50] shadow-xs'
                   : 'text-[#102D50]/65 hover:text-[#102D50]'
@@ -201,8 +214,33 @@ export function CalculatorsPage() {
 
         {/* A. Solar System Calculator */}
         {activeTab === 'system' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-7 bg-white border border-[#102D50]/12 rounded-xl p-6 sm:p-8 space-y-5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+            <div className="lg:col-span-7 bg-white border border-[#102D50]/12 rounded-xl p-4 sm:p-6 lg:p-8 space-y-5">
+              <div>
+                <label className="block text-xs font-semibold text-[#102D50] mb-2">
+                  {t.calculators.sys.panelType}
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {([640, 630] as const).map((watts) => (
+                    <button
+                      key={watts}
+                      type="button"
+                      onClick={() => setPanelTypeWatts(watts)}
+                      className={`h-11 px-3.5 text-left rounded-lg border text-xs sm:text-sm font-semibold transition-colors cursor-pointer flex items-center justify-between ${
+                        panelTypeWatts === watts
+                          ? 'bg-[#102D50] text-white border-[#102D50]'
+                          : 'bg-[#F5F7FA] text-[#102D50] border-[#102D50]/15 hover:bg-[#EDF2F7]'
+                      }`}
+                    >
+                      <span>{watts}W Bifacial</span>
+                      <span className={`font-mono text-[11px] ${panelTypeWatts === watts ? 'text-[#7CC2FF]' : 'text-[#102D50]/55'}`}>
+                        {watts === 640 ? 'XT-PV-640B' : 'XT-PV-630B'}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
                   <label className="block text-xs font-semibold text-[#102D50] mb-1.5">
@@ -296,21 +334,21 @@ export function CalculatorsPage() {
                 </div>
               </div>
 
-              <div className="pt-5 border-t border-[#102D50]/10 text-xs text-[#102D50]/70 space-y-1.5">
+              <div className="pt-5 border-t border-[#102D50]/10 text-xs text-[#102D50]/70 space-y-1.5 break-words leading-relaxed">
                 <p className="font-semibold text-[#102D50]">{t.calculators.formulasTitle}</p>
-                <p className="font-mono">
+                <p className="font-mono break-words">
                   PV Array (kW) = Daily_kWh ÷ (Peak_Sun_Hours × System_Efficiency)
                 </p>
-                <p className="font-mono">
+                <p className="font-mono break-words">
                   Battery Nominal (kWh) = (Daily_kWh × Autonomy_Days) ÷ (DoD × Efficiency)
                 </p>
-                <p className="font-mono">
+                <p className="font-mono break-words">
                   Inverter (kW) = max(Peak_Load × 1.25, PV_Array × 0.85) → rounded to standard size
                 </p>
               </div>
             </div>
 
-            <div className="lg:col-span-5 bg-[#102D50] text-white rounded-xl p-6 sm:p-8 space-y-5">
+            <div className="lg:col-span-5 bg-[#102D50] text-white rounded-xl p-5 sm:p-6 lg:p-8 space-y-5">
               <p className="text-xs font-medium text-[#7CC2FF]">{t.common.preliminaryEstimate}</p>
               <div className="space-y-4 divide-y divide-white/12">
                 <div className="pb-4">
@@ -318,8 +356,8 @@ export function CalculatorsPage() {
                   <p className="mt-1 font-mono tabular-nums text-3xl font-bold text-white">
                     {sysResult.panelKw} kW
                   </p>
-                  <p className="mt-1 text-xs text-white/65 font-mono tabular-nums">
-                    ≈ {sysResult.panels585} × 585W {lang === 'my' ? 'ဆိုလာပြား' : 'panels'}
+                  <p className="mt-1 text-xs text-white/75 font-mono tabular-nums">
+                    ≈ {sysResult.panelCount} × {panelTypeWatts}W Bifacial {lang === 'my' ? 'ဆိုလာပြား' : 'panels'}
                   </p>
                 </div>
                 <div className="py-4">
@@ -327,7 +365,10 @@ export function CalculatorsPage() {
                   <p className="mt-1 font-mono tabular-nums text-3xl font-bold text-[#2391FF]">
                     {sysResult.recInverter} kW
                   </p>
-                  <p className="mt-1 text-xs text-white/65 font-mono tabular-nums">
+                  <p className="mt-1 text-xs text-white/80 leading-relaxed">
+                    {getCatalogInverterLabel(sysResult.recInverter, lang)}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-white/55 font-mono tabular-nums">
                     Min calculated: {sysResult.rawInverterKw} kW
                   </p>
                 </div>
@@ -336,8 +377,8 @@ export function CalculatorsPage() {
                   <p className="mt-1 font-mono tabular-nums text-3xl font-bold text-white">
                     {sysResult.batteryKwh} kWh
                   </p>
-                  <p className="mt-1 text-xs text-white/65 font-mono tabular-nums">
-                    ≈ {sysResult.modules200Ah} × 51.2V 200Ah (10.24 kWh)
+                  <p className="mt-1 text-xs text-white/70 font-mono tabular-nums">
+                    ≈ {sysResult.modules400Ah} × 51.2V / 400Ah (21 kWh)
                   </p>
                 </div>
               </div>
@@ -355,8 +396,8 @@ export function CalculatorsPage() {
 
         {/* B. Battery Bank Calculator */}
         {activeTab === 'battery' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-7 bg-white border border-[#102D50]/12 rounded-xl p-6 sm:p-8 space-y-5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+            <div className="lg:col-span-7 bg-white border border-[#102D50]/12 rounded-xl p-4 sm:p-6 lg:p-8 space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
                   <label className="block text-xs font-semibold text-[#102D50] mb-1.5">
@@ -364,14 +405,18 @@ export function CalculatorsPage() {
                   </label>
                   <select
                     value={batVoltage}
-                    onChange={(e) => setBatVoltage(Number(e.target.value))}
+                    onChange={(e) => {
+                      const nextV = Number(e.target.value);
+                      setBatVoltage(nextV);
+                      setBatAh(nextV === 6.4 ? 360 : 400);
+                    }}
                     className={inputClass}
                   >
-                    <option value={12.8}>12.8V (LiFePO4 4S)</option>
-                    <option value={24}>24V (Lead-Acid)</option>
-                    <option value={25.6}>25.6V (LiFePO4 8S)</option>
-                    <option value={48}>48V (Standard)</option>
-                    <option value={51.2}>51.2V (XING TAI LiFePO4 16S)</option>
+                    <option value={6.4}>6.4V (1.5KW Powerstation · 360Ah)</option>
+                    <option value={12}>12V (3KW All-In-One · 400Ah)</option>
+                    <option value={24}>24V (6KW All-In-One · 400Ah)</option>
+                    <option value={51.2}>51.2V (XING TAI 400Ah · 21 kWh)</option>
+                    <option value={384}>384V (High-Voltage MPPT HVC120A · 400Ah)</option>
                   </select>
                 </div>
                 <div>
@@ -432,21 +477,21 @@ export function CalculatorsPage() {
                 </div>
               </div>
 
-              <div className="pt-5 border-t border-[#102D50]/10 text-xs text-[#102D50]/70 space-y-1.5">
+              <div className="pt-5 border-t border-[#102D50]/10 text-xs text-[#102D50]/70 space-y-1.5 break-words leading-relaxed">
                 <p className="font-semibold text-[#102D50]">{t.calculators.formulasTitle}</p>
-                <p className="font-mono">
+                <p className="font-mono break-words">
                   Total Nominal Energy (kWh) = (Voltage × Ah × Battery_Count) ÷ 1,000
                 </p>
-                <p className="font-mono">
+                <p className="font-mono break-words">
                   Usable AC Energy (kWh) = Nominal_kWh × (DoD ÷ 100) × (Inverter_Eff ÷ 100)
                 </p>
-                <p className="font-mono">
+                <p className="font-mono break-words">
                   Runtime (hours) = Usable_kWh ÷ Continuous_Load_kW
                 </p>
               </div>
             </div>
 
-            <div className="lg:col-span-5 bg-[#102D50] text-white rounded-xl p-6 sm:p-8 space-y-5">
+            <div className="lg:col-span-5 bg-[#102D50] text-white rounded-xl p-5 sm:p-6 lg:p-8 space-y-5">
               <p className="text-xs font-medium text-[#7CC2FF]">{t.common.preliminaryEstimate}</p>
               <div className="space-y-4 divide-y divide-white/12">
                 <div className="pb-4">
@@ -496,21 +541,21 @@ export function CalculatorsPage() {
 
         {/* C. Inverter Capacity Calculator */}
         {activeTab === 'inverter' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-8 bg-white border border-[#102D50]/12 rounded-xl p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+            <div className="lg:col-span-8 bg-white border border-[#102D50]/12 rounded-xl p-4 sm:p-6 lg:p-8 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => setAppliances(PRESET_HOME)}
-                    className="h-9 px-3 text-xs font-semibold text-[#102D50] bg-[#F5F7FA] border border-[#102D50]/14 rounded-lg hover:bg-[#EDF2F7] cursor-pointer"
+                    className="h-10 sm:h-9 px-3 text-xs font-semibold text-[#102D50] bg-[#F5F7FA] border border-[#102D50]/14 rounded-lg hover:bg-[#EDF2F7] cursor-pointer"
                   >
                     {t.calculators.inv.presetHome}
                   </button>
                   <button
                     type="button"
                     onClick={() => setAppliances(PRESET_SHOP)}
-                    className="h-9 px-3 text-xs font-semibold text-[#102D50] bg-[#F5F7FA] border border-[#102D50]/14 rounded-lg hover:bg-[#EDF2F7] cursor-pointer"
+                    className="h-10 sm:h-9 px-3 text-xs font-semibold text-[#102D50] bg-[#F5F7FA] border border-[#102D50]/14 rounded-lg hover:bg-[#EDF2F7] cursor-pointer"
                   >
                     {t.calculators.inv.presetShop}
                   </button>
@@ -518,14 +563,91 @@ export function CalculatorsPage() {
                 <button
                   type="button"
                   onClick={addAppliance}
-                  className="h-9 px-3 inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-[#102D50] hover:bg-[#0B203A] rounded-lg cursor-pointer"
+                  className="w-full sm:w-auto h-10 sm:h-9 px-3 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-white bg-[#102D50] hover:bg-[#0B203A] rounded-lg cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   {t.calculators.inv.addAppliance}
                 </button>
               </div>
 
-              <div className="overflow-x-auto">
+              {/* Mobile Appliance Cards */}
+              <div className="md:hidden space-y-3">
+                {appliances.map((row) => (
+                  <div key={row.id} className="p-3.5 rounded-xl border border-[#102D50]/12 bg-[#F5F7FA]/60 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex-1 min-w-0">
+                        <label className="block text-[11px] font-semibold text-[#102D50]/65 mb-1">
+                          {t.calculators.inv.applianceName}
+                        </label>
+                        <input
+                          type="text"
+                          value={row.name}
+                          onChange={(e) => updateAppliance(row.id, { name: e.target.value })}
+                          placeholder="Appliance name"
+                          className="w-full h-10 px-2.5 text-sm bg-white border border-[#102D50]/15 rounded-md focus:border-[#2391FF] focus:outline-none"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeAppliance(row.id)}
+                        aria-label="Remove row"
+                        className="mt-5 p-2 text-[#102D50]/50 hover:text-rose-600 cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#102D50]/65 mb-1">
+                          {t.calculators.inv.watts}
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={50000}
+                          value={row.watts}
+                          onChange={(e) => updateAppliance(row.id, { watts: Math.max(0, Number(e.target.value) || 0) })}
+                          className="w-full h-10 px-2.5 text-sm font-mono tabular-nums bg-white border border-[#102D50]/15 rounded-md"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#102D50]/65 mb-1">
+                          {t.calculators.inv.qty}
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={500}
+                          value={row.qty}
+                          onChange={(e) => updateAppliance(row.id, { qty: Math.max(0, Number(e.target.value) || 0) })}
+                          className="w-full h-10 px-2.5 text-sm font-mono tabular-nums bg-white border border-[#102D50]/15 rounded-md"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#102D50]/65 mb-1">
+                        {t.calculators.inv.surgeFactor}
+                      </label>
+                      <select
+                        value={row.surge}
+                        onChange={(e) => updateAppliance(row.id, { surge: Number(e.target.value) })}
+                        className="w-full h-10 px-2.5 text-xs font-mono border border-[#102D50]/15 rounded-md bg-white"
+                      >
+                        <option value={1}>1.0× (Resistive)</option>
+                        <option value={1.1}>1.1× (Electronics)</option>
+                        <option value={1.2}>1.2× (Light motor)</option>
+                        <option value={1.5}>1.5× (Inverter AC)</option>
+                        <option value={1.8}>1.8× (2HP AC)</option>
+                        <option value={2.5}>2.5× (Compressor)</option>
+                        <option value={3}>3.0× (Pump/Fridge)</option>
+                      </select>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Appliance Table */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full min-w-[540px] text-xs text-left">
                   <thead>
                     <tr className="border-b border-[#102D50]/12 text-[#102D50]/65">
@@ -599,19 +721,19 @@ export function CalculatorsPage() {
                 </table>
               </div>
 
-              <div className="pt-4 border-t border-[#102D50]/10 text-xs text-[#102D50]/70 space-y-1.5">
+              <div className="pt-4 border-t border-[#102D50]/10 text-xs text-[#102D50]/70 space-y-1.5 break-words leading-relaxed">
                 <p className="font-semibold text-[#102D50]">{t.calculators.formulasTitle}</p>
-                <p className="font-mono">Continuous_W = Σ (Watts × Qty)</p>
-                <p className="font-mono">
+                <p className="font-mono break-words">Continuous_W = Σ (Watts × Qty)</p>
+                <p className="font-mono break-words">
                   Peak_Surge_W = Continuous_W + max(Watts × (Surge_Factor − 1))
                 </p>
-                <p className="font-mono">
+                <p className="font-mono break-words">
                   Min_Inverter_kW = max(Continuous_W × 1.25 ÷ 1000, Peak_Surge_W ÷ 2000)
                 </p>
               </div>
             </div>
 
-            <div className="lg:col-span-4 bg-[#102D50] text-white rounded-xl p-6 sm:p-8 space-y-5">
+            <div className="lg:col-span-4 bg-[#102D50] text-white rounded-xl p-5 sm:p-6 lg:p-8 space-y-5">
               <p className="text-xs font-medium text-[#7CC2FF]">{t.common.preliminaryEstimate}</p>
               <div className="space-y-4 divide-y divide-white/12">
                 <div className="pb-4">
@@ -633,6 +755,9 @@ export function CalculatorsPage() {
                   <p className="text-xs text-white/70">{t.calculators.inv.recommended}</p>
                   <p className="mt-1 font-mono tabular-nums text-3xl font-bold text-[#2391FF]">
                     ≥ {invResult.recommendedKw} kW
+                  </p>
+                  <p className="mt-1 text-xs text-white/85 leading-relaxed">
+                    {getCatalogInverterLabel(invResult.recommendedKw, lang)}
                   </p>
                   <p className="mt-1.5 text-xs text-white/65 leading-relaxed">
                     {t.calculators.inv.headroom}

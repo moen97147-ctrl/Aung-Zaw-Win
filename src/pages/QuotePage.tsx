@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { getLocalized } from '../lib/format';
-import { listProducts } from '../services/firestore';
+import { listProducts } from '../services/api';
 import type { InquiryType, Product } from '../types/models';
 import { QuoteForm } from '../components/QuoteForm';
 import { SeoHead } from '../components/SeoHead';
@@ -42,23 +42,23 @@ export function QuotePage() {
         description={t.quote.pageSubtitle}
       />
 
-      <section className="bg-[#102D50] text-white py-14 lg:py-16">
+      <section className="bg-[#102D50] text-white py-10 sm:py-14 lg:py-16">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
           <p className="text-xs font-medium text-[#2391FF]">{t.nav.getQuote}</p>
-          <h1 className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight">
+          <h1 className="mt-2 text-2xl sm:text-4xl font-bold tracking-tight">
             {t.quote.pageTitle}
           </h1>
-          <p className="mt-3 text-base text-white/75 max-w-2xl leading-relaxed">
+          <p className="mt-3 text-sm sm:text-base text-white/75 max-w-2xl leading-relaxed">
             {t.quote.pageSubtitle}
           </p>
         </div>
       </section>
 
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           {/* Quotation Form */}
-          <div className="lg:col-span-8 bg-white border border-[#102D50]/12 rounded-xl p-6 sm:p-8">
-            <div className="inline-flex flex-wrap gap-1 p-1 bg-[#F5F7FA] rounded-lg mb-7">
+          <div className="lg:col-span-8 bg-white border border-[#102D50]/12 rounded-xl p-4 sm:p-6 lg:p-8">
+            <div className="grid grid-cols-1 sm:inline-flex w-full sm:w-auto gap-1 p-1 bg-[#F5F7FA] rounded-lg mb-6 sm:mb-7">
               {(
                 [
                   { id: 'product_quote', label: t.quote.tabProduct },
@@ -70,7 +70,7 @@ export function QuotePage() {
                   key={item.id}
                   type="button"
                   onClick={() => setTab(item.id)}
-                  className={`px-4 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`px-4 py-2.5 sm:py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer text-center ${
                     tab === item.id
                       ? 'bg-white text-[#102D50] shadow-xs'
                       : 'text-[#102D50]/65 hover:text-[#102D50]'
@@ -96,7 +96,7 @@ export function QuotePage() {
 
           {/* Direct Support Sidebar */}
           <aside className="lg:col-span-4 space-y-6">
-            <div className="bg-[#F5F7FA] border border-[#102D50]/10 rounded-xl p-6 space-y-4">
+            <div className="bg-[#F5F7FA] border border-[#102D50]/10 rounded-xl p-4 sm:p-6 space-y-4">
               <h2 className="text-lg font-semibold text-[#102D50]">{t.quote.directHelpTitle}</h2>
               <p className="text-sm text-[#102D50]/70 leading-relaxed">
                 {t.quote.directHelpBody}

@@ -61,7 +61,7 @@ export function ProductCard({ product, categories, onCompareLimit }: ProductCard
         />
       </Link>
 
-      <div className="flex-1 flex flex-col p-5">
+      <div className="flex-1 flex flex-col p-4 sm:p-5">
         {/* Clean unboxed metadata (zero-pill rule) */}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#102D50]/60">
           <span>{category ? getLocalized(category.name, lang) : product.categoryId}</span>
@@ -106,16 +106,16 @@ export function ProductCard({ product, categories, onCompareLimit }: ProductCard
           </button>
         </div>
 
-        <div className="mt-3.5 grid grid-cols-2 gap-2">
+        <div className="mt-3.5 grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
           <Link
             to={`/products/${product.slug}`}
-            className="h-9 inline-flex items-center justify-center text-xs font-semibold text-[#102D50] border border-[#102D50]/18 rounded-lg hover:bg-[#F5F7FA] transition-colors whitespace-nowrap"
+            className="h-10 sm:h-9 px-2 inline-flex items-center justify-center text-xs font-semibold text-[#102D50] border border-[#102D50]/18 rounded-lg hover:bg-[#F5F7FA] transition-colors whitespace-nowrap"
           >
             {t.common.viewDetails}
           </Link>
           <Link
             to={quoteHref}
-            className="h-9 inline-flex items-center justify-center text-xs font-semibold text-white bg-[#2391FF] hover:bg-[#127CE6] rounded-lg transition-colors whitespace-nowrap"
+            className="h-10 sm:h-9 px-2 inline-flex items-center justify-center text-xs font-semibold text-white bg-[#2391FF] hover:bg-[#127CE6] rounded-lg transition-colors whitespace-nowrap"
           >
             {t.common.requestQuote}
           </Link>
