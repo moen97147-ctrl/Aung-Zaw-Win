@@ -199,3 +199,22 @@ CREATE TABLE IF NOT EXISTS `rate_limits` (
   `rate_key` VARCHAR(120) NOT NULL PRIMARY KEY,
   `last_hit` BIGINT NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `visitor_logs` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `visitor_id` VARCHAR(64) NOT NULL,
+  `ip_address` VARCHAR(64) NOT NULL DEFAULT '',
+  `country` VARCHAR(64) NOT NULL DEFAULT '',
+  `page_path` VARCHAR(255) NOT NULL DEFAULT '/',
+  `page_title` VARCHAR(180) NOT NULL DEFAULT '',
+  `referrer_host` VARCHAR(160) NOT NULL DEFAULT '',
+  `referrer_url` VARCHAR(500) NOT NULL DEFAULT '',
+  `device_type` VARCHAR(24) NOT NULL DEFAULT 'Desktop',
+  `browser` VARCHAR(48) NOT NULL DEFAULT 'Other',
+  `os` VARCHAR(48) NOT NULL DEFAULT 'Other',
+  `lang` VARCHAR(10) NOT NULL DEFAULT 'my',
+  `visited_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX `idx_visitor_visited_at` (`visited_at`),
+  INDEX `idx_visitor_id_at` (`visitor_id`, `visited_at`),
+  INDEX `idx_visitor_page` (`page_path`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

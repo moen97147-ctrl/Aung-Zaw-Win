@@ -390,3 +390,38 @@ export interface PopupCampaign {
   createdAt?: AppTimestamp | null;
   updatedAt?: AppTimestamp | null;
 }
+
+export interface VisitorLogEntry {
+  id: number;
+  visitorId: string;
+  ipAddress: string;
+  country: string;
+  pagePath: string;
+  pageTitle: string;
+  referrerHost: string;
+  deviceType: string;
+  browser: string;
+  os: string;
+  lang: string;
+  visitorTotalHits: number;
+  visitedAt: AppTimestamp | null;
+}
+
+export interface VisitorAnalyticsSummary {
+  totalViews: number;
+  uniqueVisitors: number;
+  todayViews: number;
+  todayUnique: number;
+  weekViews: number;
+  weekUnique: number;
+}
+
+export interface VisitorAnalyticsData {
+  summary: VisitorAnalyticsSummary;
+  topPages: { pagePath: string; views: number; uniqueVisitors: number }[];
+  topSources: { source: string; views: number }[];
+  devices: { deviceType: string; views: number }[];
+  dailyChart: { date: string; views: number; uniqueVisitors: number }[];
+  recentVisits: VisitorLogEntry[];
+}
+

@@ -61,6 +61,7 @@ import type {
   ServiceItem,
   SiteSettings,
   SolutionItem,
+  VisitorAnalyticsData,
 } from '../types/models';
 
 const RATE_LIMIT_KEY = 'xt_last_inquiry_ts';
@@ -643,6 +644,7 @@ export interface AdminBootstrapData {
   jobPositions: JobPosition[];
   jobApplications: JobApplication[];
   popupCampaigns: PopupCampaign[];
+  todayVisitorViews?: number;
 }
 
 export async function fetchAdminBootstrap(): Promise<AdminBootstrapData> {
@@ -676,6 +678,7 @@ export async function fetchAdminBootstrap(): Promise<AdminBootstrapData> {
       if (orderDiff !== 0) return orderDiff;
       return toTimestampMillis(b.updatedAt) - toTimestampMillis(a.updatedAt);
     }),
+    todayVisitorViews: Number(res.todayVisitorViews) || 0,
   };
 }
 
@@ -2157,4 +2160,54 @@ export async function patchPopupCampaignAdmin(
 
 export async function deletePopupCampaignAdmin(campaignId: string): Promise<void> {
   await deleteCollectionDoc('popupCampaigns', slugify(campaignId, 100));
+}
+
+// ============================================================================
+// VISITOR ANALYTICS
+// ============================================================================
+
+export async function trackPageVisit(input: {
+  visitorId: string;
+  pagePath: string;
+  pageTitle: string;
+  referrer: string;
+  lang: 'en' | 'my';
+}): Promise<void> {
+  try {
+    await apiRequest('/api/track-visit', {
+      method: 'POST',
+      body: JSON.stringify({
+        visitorId: clampText(input.visitorId, 64),
+        pagePath: clampText(input.pagePath || '/', 255),
+        pageTitle: clampText(input.pageTitle || '', 180),
+        referrer: clampText(input.referrer || '', 500),
+        lang: input.lang === 'en' ? 'en' : 'my',
+      }),
+    });
+  } catch {
+    // Visit tracking should never disrupt public browsing
+  }
+}
+
+export async function fetchAdminVisitorAnalytics(): Promise<VisitorAnalyticsData> {
+  const res = await apiRequest<Partial<VisitorAnalyticsData>>('/api/admin/visitors');
+  return {
+    summary: {
+      totalViews: Number(res.summary?.totalViews) || 0,
+      uniqueVisitors: Number(res.summary?.uniqueVisitors) || 0,
+      todayViews: Number(res.summary?.todayViews) || 0,
+      todayUnique: Number(res.summary?.todayUnique) || 0,
+      weekViews: Number(res.summary?.weekViews) || 0,
+      weekUnique: Number(res.summary?.weekUnique) || 0,
+    },
+    topPages: Array.isArray(res.topPages) ? res.topPages : [],
+    topSources: Array.isArray(res.topSources) ? res.topSources : [],
+    devices: Array.isArray(res.devices) ? res.devices : [],
+    dailyChart: Array.isArray(res.dailyChart) ? res.dailyChart : [],
+    recentVisits: Array.isArray(res.recentVisits) ? res.recentVisits : [],
+  };
+}
+
+export async function clearAdminVisitorLogs(): Promise<void> {
+  await apiRequest('/api/admin/visitors', { method: 'DELETE' });
 }

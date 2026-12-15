@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  BarChart3,
   Briefcase,
   Database,
   ExternalLink,
@@ -25,6 +26,7 @@ import { AdminProductsModule } from './AdminProductsModule';
 import { AdminInquiriesModule } from './AdminInquiriesModule';
 import { AdminCareersModule } from './AdminCareersModule';
 import { AdminPopupsModule } from './AdminPopupsModule';
+import { AdminVisitorsModule } from './AdminVisitorsModule';
 import { AdminCmsModule } from './AdminCmsModule';
 import { AdminSettingsModule } from './AdminSettingsModule';
 import {
@@ -55,7 +57,15 @@ import type {
 } from '../../types/models';
 import { formatTimestamp } from '../../lib/format';
 
-type NavSection = 'overview' | 'products' | 'inquiries' | 'careers' | 'popups' | 'cms' | 'settings';
+type NavSection =
+  | 'overview'
+  | 'visitors'
+  | 'products'
+  | 'inquiries'
+  | 'careers'
+  | 'popups'
+  | 'cms'
+  | 'settings';
 
 export function AdminDashboardPage() {
   const {
@@ -92,6 +102,7 @@ export function AdminDashboardPage() {
   const [jobPositions, setJobPositions] = useState<JobPosition[]>([]);
   const [jobApplications, setJobApplications] = useState<JobApplication[]>([]);
   const [popupCampaigns, setPopupCampaigns] = useState<PopupCampaign[]>([]);
+  const [todayVisitorViews, setTodayVisitorViews] = useState(0);
 
   const loadAll = useCallback(async () => {
     if (!user || !isAdmin) return;
@@ -112,6 +123,7 @@ export function AdminDashboardPage() {
       setJobPositions(data.jobPositions);
       setJobApplications(data.jobApplications);
       setPopupCampaigns(data.popupCampaigns);
+      setTodayVisitorViews(data.todayVisitorViews ?? 0);
       setNotice((prev) => (prev?.type === 'err' ? null : prev));
       await refreshNavData();
     } catch (err) {
@@ -232,6 +244,7 @@ export function AdminDashboardPage() {
 
   const navItems: { id: NavSection; label: string; icon: typeof LayoutDashboard; badge?: number }[] = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'visitors', label: 'Visitor Analytics', icon: BarChart3, badge: todayVisitorViews || undefined },
     { id: 'products', label: 'Products & Categories', icon: Package, badge: products.length },
     { id: 'inquiries', label: 'Inquiries & Quotes', icon: MessageSquareText, badge: newInquiries || undefined },
     { id: 'careers', label: 'Careers & Hiring', icon: Briefcase, badge: newApplications || undefined },
@@ -406,18 +419,22 @@ export function AdminDashboardPage() {
 
           {section === 'overview' && (
             <div className="space-y-6">
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
                 {[
-                  { label: 'Total Products', value: products.length, accent: false },
-                  { label: 'Published', value: publishedProducts, accent: false },
-                  { label: 'Featured', value: featuredProducts, accent: false },
-                  { label: 'New Inquiries', value: newInquiries, accent: newInquiries > 0 },
-                  { label: 'Active Quotes', value: pendingInquiries, accent: false },
-                  { label: 'Projects', value: projects.length, accent: false },
+                  { label: 'Today Visitors', value: todayVisitorViews, accent: todayVisitorViews > 0, target: 'visitors' as NavSection },
+                  { label: 'Total Products', value: products.length, accent: false, target: 'products' as NavSection },
+                  { label: 'Published', value: publishedProducts, accent: false, target: 'products' as NavSection },
+                  { label: 'Featured', value: featuredProducts, accent: false, target: 'products' as NavSection },
+                  { label: 'New Inquiries', value: newInquiries, accent: newInquiries > 0, target: 'inquiries' as NavSection },
+                  { label: 'Active Quotes', value: pendingInquiries, accent: false, target: 'inquiries' as NavSection },
+                  { label: 'Job Applications', value: jobApplications.length, accent: newApplications > 0, target: 'careers' as NavSection },
+                  { label: 'Active Popups', value: activePopupsCount, accent: false, target: 'popups' as NavSection },
                 ].map((kpi) => (
-                  <div
+                  <button
                     key={kpi.label}
-                    className="rounded-lg border border-[#E2E8F0] bg-white p-4 flex flex-col justify-between"
+                    type="button"
+                    onClick={() => setSection(kpi.target)}
+                    className="rounded-lg border border-[#E2E8F0] bg-white p-4 flex flex-col justify-between text-left hover:border-[#2391FF] transition"
                   >
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                       {kpi.label}
@@ -429,7 +446,7 @@ export function AdminDashboardPage() {
                     >
                       {kpi.value}
                     </span>
-                  </div>
+                  </button>
                 ))}
               </div>
 
@@ -581,6 +598,10 @@ export function AdminDashboardPage() {
                 )}
               </div>
             </div>
+          )}
+
+          {section === 'visitors' && (
+            <AdminVisitorsModule onTodayCountChange={setTodayVisitorViews} />
           )}
 
           {section === 'products' && (

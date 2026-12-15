@@ -213,6 +213,112 @@ function ensureSchema(PDO $pdo): void
     }
 }
 
+function ensureVisitorTable(PDO $pdo): void
+{
+    static $checked = false;
+    if ($checked) {
+        return;
+    }
+    $checked = true;
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS `visitor_logs` (
+          `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+          `visitor_id` VARCHAR(64) NOT NULL,
+          `ip_address` VARCHAR(64) NOT NULL DEFAULT \'\',
+          `country` VARCHAR(64) NOT NULL DEFAULT \'\',
+          `page_path` VARCHAR(255) NOT NULL DEFAULT \'/\',
+          `page_title` VARCHAR(180) NOT NULL DEFAULT \'\',
+          `referrer_host` VARCHAR(160) NOT NULL DEFAULT \'\',
+          `referrer_url` VARCHAR(500) NOT NULL DEFAULT \'\',
+          `device_type` VARCHAR(24) NOT NULL DEFAULT \'Desktop\',
+          `browser` VARCHAR(48) NOT NULL DEFAULT \'Other\',
+          `os` VARCHAR(48) NOT NULL DEFAULT \'Other\',
+          `lang` VARCHAR(10) NOT NULL DEFAULT \'my\',
+          `visited_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          INDEX `idx_visitor_visited_at` (`visited_at`),
+          INDEX `idx_visitor_id_at` (`visitor_id`, `visited_at`),
+          INDEX `idx_visitor_page` (`page_path`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+    );
+}
+
+function parseUserAgentInfo(string $ua): array
+{
+    if (preg_match('/ipad|tablet|playbook|silk|(android(?!.*mobi))/i', $ua)) {
+        $device = 'Tablet';
+    } elseif (preg_match('/mobile|iphone|ipod|android|blackberry|iemobile|opera mini/i', $ua)) {
+        $device = 'Mobile';
+    } else {
+        $device = 'Desktop';
+    }
+
+    if (preg_match('/android/i', $ua)) {
+        $os = 'Android';
+    } elseif (preg_match('/iphone|ipad|ipod/i', $ua)) {
+        $os = 'iOS';
+    } elseif (preg_match('/windows/i', $ua)) {
+        $os = 'Windows';
+    } elseif (preg_match('/mac os x|macintosh/i', $ua)) {
+        $os = 'macOS';
+    } elseif (preg_match('/linux/i', $ua)) {
+        $os = 'Linux';
+    } else {
+        $os = 'Other';
+    }
+
+    if (preg_match('/FBAN|FBAV|FB_IAB|Messenger/i', $ua)) {
+        $browser = 'Facebook App';
+    } elseif (preg_match('/Viber/i', $ua)) {
+        $browser = 'Viber App';
+    } elseif (preg_match('/Edg\//i', $ua)) {
+        $browser = 'Edge';
+    } elseif (preg_match('/OPR\/|Opera/i', $ua)) {
+        $browser = 'Opera';
+    } elseif (preg_match('/Firefox\//i', $ua)) {
+        $browser = 'Firefox';
+    } elseif (preg_match('/Chrome\/|CriOS\//i', $ua)) {
+        $browser = 'Chrome';
+    } elseif (preg_match('/Safari\//i', $ua)) {
+        $browser = 'Safari';
+    } else {
+        $browser = 'Other';
+    }
+
+    return ['device' => $device, 'os' => $os, 'browser' => $browser];
+}
+
+function normalizeReferrerSource(string $referrer): array
+{
+    $cleanUrl = clampStr($referrer, 500);
+    if ($cleanUrl === '') {
+        return ['host' => 'Direct', 'url' => ''];
+    }
+    $host = strtolower((string) parse_url($cleanUrl, PHP_URL_HOST));
+    $host = preg_replace('/^www\./', '', $host) ?? $host;
+    $currentHost = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+    $currentHost = preg_replace('/^www\./', '', explode(':', $currentHost)[0]) ?? $currentHost;
+
+    if ($host === '' || ($currentHost !== '' && $host === $currentHost)) {
+        return ['host' => 'Direct', 'url' => ''];
+    }
+    if (preg_match('/(^|\.)google\./i', $host)) {
+        return ['host' => 'Google Search', 'url' => $cleanUrl];
+    }
+    if (preg_match('/(^|\.)(facebook\.com|fb\.com|messenger\.com)$/i', $host)) {
+        return ['host' => 'Facebook', 'url' => $cleanUrl];
+    }
+    if (preg_match('/(^|\.)(youtube\.com|youtu\.be)$/i', $host)) {
+        return ['host' => 'YouTube', 'url' => $cleanUrl];
+    }
+    if (preg_match('/(^|\.)tiktok\.com$/i', $host)) {
+        return ['host' => 'TikTok', 'url' => $cleanUrl];
+    }
+    if (preg_match('/(^|\.)bing\.com$/i', $host)) {
+        return ['host' => 'Bing Search', 'url' => $cleanUrl];
+    }
+    return ['host' => clampStr($host, 160), 'url' => $cleanUrl];
+}
+
 function getAuthSecret(PDO $pdo, array $cfg): string
 {
     $configured = trim((string) ($cfg['APP_AUTH_SECRET'] ?? ''));
@@ -1362,7 +1468,192 @@ try {
         sendJson(200, ['ok' => true, 'count' => $count]);
     }
 
-    // 13b. Single-request bootstrap endpoints (prevents shared hosting concurrent-connection limits)
+    // 13b. Visitor Analytics Tracking & Admin Reporting
+    if ($route === 'track-visit' && $method === 'POST') {
+        $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+        if ($ua === '' || preg_match('/bot|crawl|spider|slurp|facebookexternalhit|WhatsApp|TelegramBot|Lighthouse|HeadlessChrome|curl\/|python-requests/i', $ua)) {
+            sendJson(200, ['ok' => true, 'ignored' => true]);
+        }
+
+        $body = readJsonBody(16384);
+        $pagePath = clampStr($body['pagePath'] ?? '/', 255);
+        if ($pagePath === '' || $pagePath[0] !== '/') {
+            $pagePath = '/' . ltrim($pagePath, '/');
+        }
+        if (str_starts_with($pagePath, '/admin')) {
+            sendJson(200, ['ok' => true, 'ignored' => true]);
+        }
+
+        ensureVisitorTable($pdo);
+
+        $rawVid = trim((string) ($body['visitorId'] ?? ''));
+        $visitorId = preg_match('/^[a-zA-Z0-9_-]{8,64}$/', $rawVid)
+            ? $rawVid
+            : substr(sha1(getClientIp() . '|' . $ua . '|' . gmdate('Y-m-d')), 0, 24);
+
+        $dupStmt = $pdo->prepare(
+            'SELECT 1 FROM visitor_logs WHERE visitor_id = ? AND page_path = ? AND visited_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 15 SECOND) LIMIT 1'
+        );
+        $dupStmt->execute([$visitorId, $pagePath]);
+        if ($dupStmt->fetch()) {
+            sendJson(200, ['ok' => true, 'dedup' => true]);
+        }
+
+        $uaInfo = parseUserAgentInfo($ua);
+        $refInfo = normalizeReferrerSource((string) ($body['referrer'] ?? ''));
+        $country = clampStr($_SERVER['HTTP_CF_IPCOUNTRY'] ?? ($_SERVER['HTTP_X_COUNTRY_CODE'] ?? ''), 64);
+        $pageTitle = clampStr($body['pageTitle'] ?? '', 180);
+        $langCode = (($body['lang'] ?? '') === 'en') ? 'en' : 'my';
+
+        $ins = $pdo->prepare(
+            'INSERT INTO visitor_logs (visitor_id, ip_address, country, page_path, page_title, referrer_host, referrer_url, device_type, browser, os, lang, visited_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())'
+        );
+        $ins->execute([
+            $visitorId,
+            getClientIp(),
+            $country,
+            $pagePath,
+            $pageTitle,
+            $refInfo['host'],
+            $refInfo['url'],
+            $uaInfo['device'],
+            $uaInfo['browser'],
+            $uaInfo['os'],
+            $langCode,
+        ]);
+
+        if (random_int(1, 50) === 1) {
+            $pdo->exec('DELETE FROM visitor_logs WHERE visited_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 90 DAY)');
+        }
+
+        sendJson(201, ['ok' => true]);
+    }
+
+    if ($route === 'admin/visitors') {
+        requireAdmin($pdo, $CONFIG);
+        ensureVisitorTable($pdo);
+
+        if ($method === 'DELETE') {
+            $pdo->exec('DELETE FROM visitor_logs');
+            sendJson(200, ['ok' => true]);
+        }
+
+        if ($method === 'GET') {
+            $totals = $pdo->query('SELECT COUNT(*) AS total_views, COUNT(DISTINCT visitor_id) AS unique_visitors FROM visitor_logs')->fetch() ?: [];
+            $today = $pdo->query(
+                'SELECT COUNT(*) AS today_views, COUNT(DISTINCT visitor_id) AS today_unique
+                 FROM visitor_logs
+                 WHERE DATE(DATE_ADD(visited_at, INTERVAL 390 MINUTE)) = DATE(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 390 MINUTE))'
+            )->fetch() ?: [];
+            $week = $pdo->query(
+                'SELECT COUNT(*) AS week_views, COUNT(DISTINCT visitor_id) AS week_unique
+                 FROM visitor_logs
+                 WHERE visited_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 7 DAY)'
+            )->fetch() ?: [];
+
+            $topPagesRows = $pdo->query(
+                'SELECT page_path, COUNT(*) AS views, COUNT(DISTINCT visitor_id) AS unique_visitors
+                 FROM visitor_logs
+                 GROUP BY page_path
+                 ORDER BY views DESC
+                 LIMIT 10'
+            )->fetchAll();
+
+            $topSourcesRows = $pdo->query(
+                "SELECT COALESCE(NULLIF(referrer_host, ''), 'Direct') AS source, COUNT(*) AS views
+                 FROM visitor_logs
+                 GROUP BY source
+                 ORDER BY views DESC
+                 LIMIT 8"
+            )->fetchAll();
+
+            $deviceRows = $pdo->query(
+                'SELECT device_type, COUNT(*) AS views
+                 FROM visitor_logs
+                 GROUP BY device_type
+                 ORDER BY views DESC'
+            )->fetchAll();
+
+            $dailyRows = $pdo->query(
+                'SELECT DATE(DATE_ADD(visited_at, INTERVAL 390 MINUTE)) AS day_mmt, COUNT(*) AS views, COUNT(DISTINCT visitor_id) AS unique_visitors
+                 FROM visitor_logs
+                 WHERE visited_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 15 DAY)
+                 GROUP BY day_mmt
+                 ORDER BY day_mmt ASC'
+            )->fetchAll();
+
+            $dailyMap = [];
+            foreach ($dailyRows as $r) {
+                $dailyMap[(string) $r['day_mmt']] = [
+                    'views' => (int) $r['views'],
+                    'uniqueVisitors' => (int) $r['unique_visitors'],
+                ];
+            }
+            $dailyChart = [];
+            $mmtNow = time() + (390 * 60);
+            for ($i = 13; $i >= 0; $i--) {
+                $dayStr = gmdate('Y-m-d', $mmtNow - ($i * 86400));
+                $dailyChart[] = [
+                    'date' => $dayStr,
+                    'views' => $dailyMap[$dayStr]['views'] ?? 0,
+                    'uniqueVisitors' => $dailyMap[$dayStr]['uniqueVisitors'] ?? 0,
+                ];
+            }
+
+            $recentRows = $pdo->query(
+                'SELECT v.id, v.visitor_id, v.ip_address, v.country, v.page_path, v.page_title, v.referrer_host, v.device_type, v.browser, v.os, v.lang, v.visited_at,
+                        (SELECT COUNT(*) FROM visitor_logs v2 WHERE v2.visitor_id = v.visitor_id) AS visitor_total_hits
+                 FROM visitor_logs v
+                 ORDER BY v.visited_at DESC, v.id DESC
+                 LIMIT 150'
+            )->fetchAll();
+
+            $recentVisits = array_map(static fn(array $r) => [
+                'id' => (int) $r['id'],
+                'visitorId' => (string) $r['visitor_id'],
+                'ipAddress' => (string) $r['ip_address'],
+                'country' => (string) $r['country'],
+                'pagePath' => (string) $r['page_path'],
+                'pageTitle' => (string) $r['page_title'],
+                'referrerHost' => (string) ($r['referrer_host'] ?: 'Direct'),
+                'deviceType' => (string) $r['device_type'],
+                'browser' => (string) $r['browser'],
+                'os' => (string) $r['os'],
+                'lang' => (string) $r['lang'],
+                'visitorTotalHits' => (int) $r['visitor_total_hits'],
+                'visitedAt' => dbDateToIso((string) $r['visited_at']),
+            ], $recentRows);
+
+            sendJson(200, [
+                'summary' => [
+                    'totalViews' => (int) ($totals['total_views'] ?? 0),
+                    'uniqueVisitors' => (int) ($totals['unique_visitors'] ?? 0),
+                    'todayViews' => (int) ($today['today_views'] ?? 0),
+                    'todayUnique' => (int) ($today['today_unique'] ?? 0),
+                    'weekViews' => (int) ($week['week_views'] ?? 0),
+                    'weekUnique' => (int) ($week['week_unique'] ?? 0),
+                ],
+                'topPages' => array_map(static fn(array $r) => [
+                    'pagePath' => (string) $r['page_path'],
+                    'views' => (int) $r['views'],
+                    'uniqueVisitors' => (int) $r['unique_visitors'],
+                ], $topPagesRows),
+                'topSources' => array_map(static fn(array $r) => [
+                    'source' => (string) $r['source'],
+                    'views' => (int) $r['views'],
+                ], $topSourcesRows),
+                'devices' => array_map(static fn(array $r) => [
+                    'deviceType' => (string) $r['device_type'],
+                    'views' => (int) $r['views'],
+                ], $deviceRows),
+                'dailyChart' => $dailyChart,
+                'recentVisits' => $recentVisits,
+            ]);
+        }
+    }
+
+    // 13c. Single-request bootstrap endpoints (prevents shared hosting concurrent-connection limits)
     if ($route === 'admin/bootstrap' && $method === 'GET') {
         requireAdmin($pdo, $CONFIG);
         $collections = array_keys(COLLECTION_TABLE_MAP);
@@ -1370,6 +1661,16 @@ try {
         foreach ($collections as $col) {
             $payload[$col] = fetchCollectionItems($pdo, $col, true);
         }
+        $todayViews = 0;
+        try {
+            ensureVisitorTable($pdo);
+            $todayViews = (int) $pdo->query(
+                'SELECT COUNT(*) FROM visitor_logs WHERE DATE(DATE_ADD(visited_at, INTERVAL 390 MINUTE)) = DATE(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 390 MINUTE))'
+            )->fetchColumn();
+        } catch (\Throwable) {
+            $todayViews = 0;
+        }
+        $payload['todayVisitorViews'] = $todayViews;
         sendJson(200, $payload);
     }
 
