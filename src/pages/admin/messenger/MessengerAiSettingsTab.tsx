@@ -17,7 +17,9 @@ import {
 import type { MessengerAiSettings, MessengerTestChatResult } from '../../../types/models';
 
 const MODEL_OPTIONS = [
-  { value: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (Fast Production Default)' },
+  { value: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (Default + Auto Fallback to 2.5 Flash)' },
+  { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Recommended for External Hosting API Keys)' },
+  { value: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash Lite (Fast External Hosting Key)' },
   { value: 'gemini-4-neon', label: 'Gemini 4 Neon (Complex Solar Recommendations)' },
   { value: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite (Low-Latency Classification)' },
 ];

@@ -433,7 +433,12 @@ export interface MessengerAiSettings {
   messengerRepliesEnabled: boolean;
   testingMode: boolean;
   agentName: string;
-  modelName: 'gemini-4-hydrogen' | 'gemini-4-neon' | 'gemini-3.5-flash-lite';
+  modelName:
+    | 'gemini-4-hydrogen'
+    | 'gemini-4-neon'
+    | 'gemini-3.5-flash-lite'
+    | 'gemini-2.5-flash'
+    | 'gemini-2.5-flash-lite';
   defaultTone: string;
   systemInstructions: string;
   fallbackMessageEn: string;

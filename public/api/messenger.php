@@ -9,6 +9,8 @@ const MESSENGER_ALLOWED_GEMINI_MODELS = [
     'gemini-4-hydrogen',
     'gemini-4-neon',
     'gemini-3.5-flash-lite',
+    'gemini-2.5-flash',
+    'gemini-2.5-flash-lite',
 ];
 
 function getMessengerSecret(array $cfg, string $key, string $default = ''): string
@@ -727,49 +729,52 @@ function callGeminiMessengerEngine(PDO $pdo, array $cfg, string $userMessage, ar
     ];
 
     $model = $settings['modelName'];
+    $rawJsonText = '';
+    $res = ['ok' => false, 'status' => 0, 'body' => '', 'error' => 'Not executed'];
 
     // Primary: Interactions API (matches @google/genai ai.interactions.create on v1beta)
-    $interactionsPayload = json_encode([
-        'model' => $model,
-        'input' => $promptInput,
-        'system_instruction' => $systemInstruction,
-        'store' => false,
-        'response_format' => [
-            'type' => 'text',
-            'mime_type' => 'application/json',
-            'schema' => $schema,
-        ],
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if (!in_array($model, ['gemini-2.5-flash', 'gemini-2.5-flash-lite'], true)) {
+        $interactionsPayload = json_encode([
+            'model' => $model,
+            'input' => $promptInput,
+            'system_instruction' => $systemInstruction,
+            'store' => false,
+            'response_format' => [
+                'type' => 'text',
+                'mime_type' => 'application/json',
+                'schema' => $schema,
+            ],
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
-    $res = curlJsonRequest(
-        'https://generativelanguage.googleapis.com/v1beta/interactions',
-        'POST',
-        [
-            'Content-Type: application/json',
-            'User-Agent: aistudio-build',
-            'x-goog-api-key: ' . $apiKey,
-        ],
-        $interactionsPayload,
-        20
-    );
+        $res = curlJsonRequest(
+            'https://generativelanguage.googleapis.com/v1beta/interactions',
+            'POST',
+            [
+                'Content-Type: application/json',
+                'User-Agent: aistudio-build',
+                'x-goog-api-key: ' . $apiKey,
+            ],
+            $interactionsPayload,
+            20
+        );
 
-    $rawJsonText = '';
-    if ($res['ok']) {
-        $decoded = json_decode($res['body'], true);
-        if (is_array($decoded)) {
-            if (!empty($decoded['outputs']) && is_array($decoded['outputs'])) {
-                foreach ($decoded['outputs'] as $out) {
-                    if (is_array($out) && ($out['type'] ?? '') === 'text' && isset($out['text'])) {
-                        $rawJsonText .= (string) $out['text'];
+        if ($res['ok']) {
+            $decoded = json_decode($res['body'], true);
+            if (is_array($decoded)) {
+                if (!empty($decoded['outputs']) && is_array($decoded['outputs'])) {
+                    foreach ($decoded['outputs'] as $out) {
+                        if (is_array($out) && ($out['type'] ?? '') === 'text' && isset($out['text'])) {
+                            $rawJsonText .= (string) $out['text'];
+                        }
                     }
                 }
-            }
-            if ($rawJsonText === '' && !empty($decoded['steps']) && is_array($decoded['steps'])) {
-                foreach ($decoded['steps'] as $st) {
-                    if (is_array($st) && ($st['type'] ?? '') === 'model_output' && !empty($st['content'])) {
-                        foreach ($st['content'] as $c) {
-                            if (is_array($c) && ($c['type'] ?? '') === 'text' && isset($c['text'])) {
-                                $rawJsonText .= (string) $c['text'];
+                if ($rawJsonText === '' && !empty($decoded['steps']) && is_array($decoded['steps'])) {
+                    foreach ($decoded['steps'] as $st) {
+                        if (is_array($st) && ($st['type'] ?? '') === 'model_output' && !empty($st['content'])) {
+                            foreach ($st['content'] as $c) {
+                                if (is_array($c) && ($c['type'] ?? '') === 'text' && isset($c['text'])) {
+                                    $rawJsonText .= (string) $c['text'];
+                                }
                             }
                         }
                     }
@@ -778,9 +783,28 @@ function callGeminiMessengerEngine(PDO $pdo, array $cfg, string $userMessage, ar
         }
     }
 
-    // Fallback to generateContent REST endpoint if interactions endpoint returns 404/400 or empty output
-    if (!$res['ok'] && in_array($res['status'], [400, 404], true)) {
-        $gcPayload = json_encode([
+    // Fallback to generateContent REST endpoint (handles public aistudio.google.com keys on external hosting)
+    if (trim($rawJsonText) === '' && !in_array($res['status'], [401, 403], true)) {
+        $fallbackModels = [$model];
+        if (!str_contains(strtolower($res['body']), 'api_key') && !in_array($res['status'], [401, 403], true)) {
+            if ($res['status'] === 404 && !in_array($model, ['gemini-2.5-flash', 'gemini-2.5-flash-lite'], true)) {
+                $fallbackModels = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+            } else {
+                foreach (['gemini-2.5-flash', 'gemini-2.5-flash-lite'] as $fm) {
+                    if (!in_array($fm, $fallbackModels, true)) {
+                        $fallbackModels[] = $fm;
+                    }
+                }
+            }
+        }
+
+        $gcHeaders = [
+            'Content-Type: application/json',
+            'User-Agent: aistudio-build',
+            'x-goog-api-key: ' . $apiKey,
+        ];
+
+        $gcPayloadWithSchema = json_encode([
             'systemInstruction' => ['parts' => [['text' => $systemInstruction]]],
             'contents' => [['role' => 'user', 'parts' => [['text' => $promptInput]]]],
             'generationConfig' => [
@@ -789,28 +813,69 @@ function callGeminiMessengerEngine(PDO $pdo, array $cfg, string $userMessage, ar
             ],
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
-        $res = curlJsonRequest(
-            'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent',
-            'POST',
-            [
-                'Content-Type: application/json',
-                'User-Agent: aistudio-build',
-                'x-goog-api-key: ' . $apiKey,
-            ],
-            $gcPayload,
-            20
-        );
-        if ($res['ok']) {
-            $gcDecoded = json_decode($res['body'], true);
-            $rawJsonText = (string) ($gcDecoded['candidates'][0]['content']['parts'][0]['text'] ?? '');
+        foreach ($fallbackModels as $candidateModel) {
+            $res = curlJsonRequest(
+                'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($candidateModel) . ':generateContent',
+                'POST',
+                $gcHeaders,
+                $gcPayloadWithSchema,
+                20
+            );
+
+            // Retry without strict responseSchema if endpoint rejects schema dialect with HTTP 400
+            if (!$res['ok'] && $res['status'] === 400 && stripos($res['body'], 'schema') !== false) {
+                $gcPayloadPlain = json_encode([
+                    'systemInstruction' => ['parts' => [['text' => $systemInstruction]]],
+                    'contents' => [['role' => 'user', 'parts' => [['text' => $promptInput]]]],
+                    'generationConfig' => [
+                        'responseMimeType' => 'application/json',
+                    ],
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                $res = curlJsonRequest(
+                    'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($candidateModel) . ':generateContent',
+                    'POST',
+                    $gcHeaders,
+                    $gcPayloadPlain,
+                    20
+                );
+            }
+
+            if ($res['ok']) {
+                $gcDecoded = json_decode($res['body'], true);
+                $parts = $gcDecoded['candidates'][0]['content']['parts'] ?? [];
+                if (is_array($parts)) {
+                    $collected = '';
+                    foreach ($parts as $part) {
+                        if (is_array($part) && empty($part['thought']) && isset($part['text'])) {
+                            $collected .= (string) $part['text'];
+                        }
+                    }
+                    $rawJsonText = $collected;
+                }
+                if (trim($rawJsonText) !== '') {
+                    break;
+                }
+            }
+
+            // Stop early on authentication/permission/billing errors since another model won't fix an invalid key
+            if (in_array($res['status'], [401, 403], true)) {
+                break;
+            }
         }
     }
 
     if (!$res['ok'] || trim($rawJsonText) === '') {
-        logMessengerEvent($pdo, 'error', 'gemini', 'Gemini API error', $res['error'] . ' ' . clampStr($res['body'], 400));
+        $errDecoded = json_decode($res['body'], true);
+        $googleErrMsg = is_array($errDecoded['error'] ?? null)
+            ? trim((string) ($errDecoded['error']['message'] ?? ''))
+            : '';
+        $conciseErr = redactSecretStrings(
+            'Gemini API (' . ($res['status'] ?: 'network') . '): ' . ($googleErrMsg !== '' ? $googleErrMsg : ($res['error'] ?: 'Empty response'))
+        );
+        logMessengerEvent($pdo, 'error', 'gemini', 'Gemini API error', $res['error'] . ' ' . clampStr($res['body'], 500));
         return [
             'ok' => false,
-            'error' => 'Gemini API request failed: ' . ($res['error'] ?: 'Empty response'),
+            'error' => clampStr($conciseErr, 350),
             'detectedLang' => $detectedFallbackLang,
             'intent' => $explicitTrigger ? $explicitTrigger['trigger'] : 'ai_error',
             'reply' => $fallbackText,
@@ -1178,7 +1243,7 @@ function handleMessengerRoutes(PDO $pdo, array $CONFIG, string $route, string $m
                         $ai['intent'],
                         json_encode($ai['referencedProductIds'], JSON_UNESCAPED_UNICODE),
                         $deliveryStatus,
-                        $sendResult['error'],
+                        clampStr($sendResult['error'] !== '' ? $sendResult['error'] : ($ai['error'] ?? ''), 350),
                     ]);
 
                     $pdo->prepare(
