@@ -1612,6 +1612,9 @@ function handleMessengerRoutes(PDO $pdo, array $CONFIG, string $route, string $m
 
         if ($testAction === 'status' && $method === 'GET') {
             $pageToken = getMessengerSecret($CONFIG, 'META_PAGE_ACCESS_TOKEN');
+            $pageId = getMessengerSecret($CONFIG, 'META_PAGE_ID');
+            $appId = getMessengerSecret($CONFIG, 'META_APP_ID');
+            $appSecret = getMessengerSecret($CONFIG, 'META_APP_SECRET');
             $ver = getSafeGraphVersion($CONFIG);
             $metaPing = ['checked' => false, 'connected' => false, 'pageName' => '', 'pageId' => '', 'error' => ''];
             if ($pageToken !== '' && isset($_GET['pingMeta']) && $_GET['pingMeta'] === '1') {
@@ -1620,10 +1623,47 @@ function handleMessengerRoutes(PDO $pdo, array $CONFIG, string $route, string $m
                 if ($res['ok']) {
                     $d = json_decode($res['body'], true);
                     $metaPing['connected'] = true;
-                    $metaPing['pageId'] = (string) ($d['id'] ?? '');
-                    $metaPing['pageName'] = (string) ($d['name'] ?? '');
+                    $metaPing['pageId'] = (string) ($d['id'] ?? $pageId);
+                    $metaPing['pageName'] = (string) ($d['name'] ?? 'Facebook Page');
                 } else {
-                    $metaPing['error'] = redactSecretStrings($res['error'] . ' ' . clampStr($res['body'], 200));
+                    // Messenger-only Page tokens (pages_messaging without pages_read_engagement) cannot query /me?fields=id,name.
+                    // Verify directly using debug_token + /{page_id}/conversations?limit=1.
+                    $tokenDebug = null;
+                    if ($appId !== '' && $appSecret !== '') {
+                        $dbgUrl = 'https://graph.facebook.com/' . $ver . '/debug_token?input_token=' . rawurlencode($pageToken);
+                        $dbgRes = curlJsonRequest($dbgUrl, 'GET', ['Authorization: Bearer ' . $appId . '|' . $appSecret], null, 10);
+                        if ($dbgRes['ok']) {
+                            $dbgJson = json_decode($dbgRes['body'], true);
+                            $tokenDebug = is_array($dbgJson['data'] ?? null) ? $dbgJson['data'] : null;
+                        }
+                    }
+
+                    $targetNode = $pageId !== '' ? rawurlencode($pageId) : 'me';
+                    $convRes = curlJsonRequest(
+                        'https://graph.facebook.com/' . $ver . '/' . $targetNode . '/conversations?limit=1',
+                        'GET',
+                        ['Authorization: Bearer ' . $pageToken],
+                        null,
+                        10
+                    );
+
+                    if ($tokenDebug !== null && empty($tokenDebug['is_valid'])) {
+                        $errMsg = (string) ($tokenDebug['error']['message'] ?? 'META_PAGE_ACCESS_TOKEN is invalid or expired.');
+                        $metaPing['error'] = redactSecretStrings($errMsg);
+                    } elseif ($tokenDebug !== null && strtoupper((string) ($tokenDebug['type'] ?? '')) !== 'PAGE') {
+                        $metaPing['error'] = 'The configured token is a ' . (string) ($tokenDebug['type'] ?? 'USER') . ' token, not a Facebook Page Access Token. Generate a Page token under Messenger API Settings.';
+                    } elseif ($convRes['ok']) {
+                        $scopes = is_array($tokenDebug['scopes'] ?? null) ? implode(', ', $tokenDebug['scopes']) : 'pages_messaging';
+                        $resolvedPid = (string) ($tokenDebug['profile_id'] ?? $pageId);
+                        $metaPing['connected'] = true;
+                        $metaPing['pageId'] = $resolvedPid;
+                        $metaPing['pageName'] = 'Facebook Page Connected (' . $scopes . ')';
+                    } elseif ($tokenDebug !== null && !empty($tokenDebug['is_valid'])) {
+                        $scopes = is_array($tokenDebug['scopes'] ?? null) ? implode(', ', $tokenDebug['scopes']) : '';
+                        $metaPing['error'] = 'Token is valid for Page ' . (string) ($tokenDebug['profile_id'] ?? $pageId) . ($scopes !== '' ? ' (scopes: ' . $scopes . ')' : '') . ', but Messenger conversations test returned: ' . redactSecretStrings($convRes['error'] . ' ' . clampStr($convRes['body'], 200));
+                    } else {
+                        $metaPing['error'] = redactSecretStrings($res['error'] . ' ' . clampStr($res['body'], 240));
+                    }
                 }
             }
 
