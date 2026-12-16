@@ -645,6 +645,7 @@ export interface AdminBootstrapData {
   jobApplications: JobApplication[];
   popupCampaigns: PopupCampaign[];
   todayVisitorViews?: number;
+  messengerUnreadCount?: number;
 }
 
 export async function fetchAdminBootstrap(): Promise<AdminBootstrapData> {
@@ -679,6 +680,7 @@ export async function fetchAdminBootstrap(): Promise<AdminBootstrapData> {
       return toTimestampMillis(b.updatedAt) - toTimestampMillis(a.updatedAt);
     }),
     todayVisitorViews: Number(res.todayVisitorViews) || 0,
+    messengerUnreadCount: Number(res.messengerUnreadCount) || 0,
   };
 }
 
@@ -1118,12 +1120,17 @@ export async function saveProduct(
     slug,
     name: { en: clampText(product.name.en, 160), my: clampText(product.name.my, 240) },
     model: clampText(product.model, 80) || 'MODEL',
+    brand: clampText(product.brand || 'XING TAI Solar', 80),
     categoryId: slugify(product.categoryId, 60),
     description: {
       en: clampText(product.description.en, 4000),
       my: clampText(product.description.my, 5000),
     },
     price: Math.max(0, Math.min(10000000000, Math.round(Number(product.price) || 0))),
+    originalPrice:
+      product.originalPrice && Number(product.originalPrice) > 0
+        ? Math.max(0, Math.min(10000000000, Math.round(Number(product.originalPrice))))
+        : 0,
     currency: 'MMK' as const,
     specifications: specs,
     warranty: { en: clampText(product.warranty.en, 120), my: clampText(product.warranty.my, 180) },
@@ -1132,6 +1139,7 @@ export async function saveProduct(
     featured: Boolean(product.featured),
     bestSeller: Boolean(product.bestSeller),
     published: Boolean(product.published),
+    installationAvailable: product.installationAvailable !== false,
     availability: product.availability,
     sortOrder: Number(product.sortOrder) || 10,
     _isNew: isNew,

@@ -44,10 +44,12 @@ function emptyProduct(defaultCategoryId: string): Omit<Product, 'createdAt' | 'u
     id: '',
     slug: '',
     name: { en: '', my: '' },
+    brand: 'XING TAI Solar',
     model: '',
     categoryId: defaultCategoryId || 'all-in-one-solar',
     description: { en: '', my: '' },
     price: 0,
+    originalPrice: undefined,
     currency: 'MMK',
     specifications: {
       powerKW: 0,
@@ -67,6 +69,7 @@ function emptyProduct(defaultCategoryId: string): Omit<Product, 'createdAt' | 'u
     featured: false,
     bestSeller: false,
     published: true,
+    installationAvailable: true,
     availability: 'in_stock',
     sortOrder: 10,
   };
@@ -780,6 +783,23 @@ export function AdminProductsModule({ products, categories, onReload }: AdminPro
                 </div>
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-[#102D50]/80 mb-1">
+                    Brand
+                  </label>
+                  <input
+                    type="text"
+                    value={editingProduct.data.brand ?? 'XING TAI Solar'}
+                    onChange={(e) =>
+                      setEditingProduct({
+                        ...editingProduct,
+                        data: { ...editingProduct.data, brand: e.target.value },
+                      })
+                    }
+                    placeholder="XING TAI Solar"
+                    className="w-full rounded-md border border-[#CBD5E1] px-3 py-2 text-sm text-[#102D50] focus:border-[#2391FF] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#102D50]/80 mb-1">
                     Public Price (MMK) *
                   </label>
                   <input
@@ -798,6 +818,29 @@ export function AdminProductsModule({ products, categories, onReload }: AdminPro
                   <span className="text-[11px] text-[#64748B] font-mono">
                     Preview: {formatCompactMMK(editingProduct.data.price)}
                   </span>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#102D50]/80 mb-1">
+                    Original Price (MMK, Optional)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={1000}
+                    value={editingProduct.data.originalPrice ?? ''}
+                    onChange={(e) => {
+                      const val = e.target.value.trim();
+                      setEditingProduct({
+                        ...editingProduct,
+                        data: {
+                          ...editingProduct.data,
+                          originalPrice: val === '' ? undefined : Number(val) || 0,
+                        },
+                      });
+                    }}
+                    placeholder="Leave blank if not discounted"
+                    className="w-full rounded-md border border-[#CBD5E1] px-3 py-2 text-sm font-mono tabular-nums text-[#102D50] focus:border-[#2391FF] focus:outline-none"
+                  />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-[#102D50]/80 mb-1">
@@ -880,6 +923,19 @@ export function AdminProductsModule({ products, categories, onReload }: AdminPro
                     }
                   />
                   Best Seller
+                </label>
+                <label className="inline-flex items-center gap-2 font-medium text-[#102D50] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={editingProduct.data.installationAvailable ?? true}
+                    onChange={(e) =>
+                      setEditingProduct({
+                        ...editingProduct,
+                        data: { ...editingProduct.data, installationAvailable: e.target.checked },
+                      })
+                    }
+                  />
+                  Installation Available
                 </label>
               </div>
 

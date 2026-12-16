@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   BarChart3,
+  Bot,
   Briefcase,
   Database,
   ExternalLink,
@@ -29,6 +30,7 @@ import { AdminPopupsModule } from './AdminPopupsModule';
 import { AdminVisitorsModule } from './AdminVisitorsModule';
 import { AdminCmsModule } from './AdminCmsModule';
 import { AdminSettingsModule } from './AdminSettingsModule';
+import { AdminMessengerWorkspace } from './messenger/AdminMessengerWorkspace';
 import {
   fetchAdminBootstrap,
   getPopupCampaignScheduleState,
@@ -59,6 +61,7 @@ import { formatTimestamp } from '../../lib/format';
 
 type NavSection =
   | 'overview'
+  | 'messenger'
   | 'visitors'
   | 'products'
   | 'inquiries'
@@ -80,7 +83,11 @@ export function AdminDashboardPage() {
     refreshNavData,
   } = useApp();
 
-  const [section, setSection] = useState<NavSection>('overview');
+  const [section, setSection] = useState<NavSection>(() =>
+    typeof window !== 'undefined' && window.location.pathname.includes('/admin/messenger')
+      ? 'messenger'
+      : 'overview'
+  );
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [seeding, setSeeding] = useState(false);
@@ -103,6 +110,7 @@ export function AdminDashboardPage() {
   const [jobApplications, setJobApplications] = useState<JobApplication[]>([]);
   const [popupCampaigns, setPopupCampaigns] = useState<PopupCampaign[]>([]);
   const [todayVisitorViews, setTodayVisitorViews] = useState(0);
+  const [messengerUnreadCount, setMessengerUnreadCount] = useState(0);
 
   const loadAll = useCallback(async () => {
     if (!user || !isAdmin) return;
@@ -124,6 +132,7 @@ export function AdminDashboardPage() {
       setJobApplications(data.jobApplications);
       setPopupCampaigns(data.popupCampaigns);
       setTodayVisitorViews(data.todayVisitorViews ?? 0);
+      setMessengerUnreadCount(data.messengerUnreadCount ?? 0);
       setNotice((prev) => (prev?.type === 'err' ? null : prev));
       await refreshNavData();
     } catch (err) {
@@ -232,7 +241,6 @@ export function AdminDashboardPage() {
   }
 
   const publishedProducts = products.filter((p) => p.published).length;
-  const featuredProducts = products.filter((p) => p.featured).length;
   const newInquiries = inquiries.filter((i) => i.status === 'new').length;
   const pendingInquiries = inquiries.filter((i) =>
     ['new', 'contacted', 'quoted'].includes(i.status)
@@ -244,6 +252,7 @@ export function AdminDashboardPage() {
 
   const navItems: { id: NavSection; label: string; icon: typeof LayoutDashboard; badge?: number }[] = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'messenger', label: 'Messenger AI Agent', icon: Bot, badge: messengerUnreadCount || undefined },
     { id: 'visitors', label: 'Visitor Analytics', icon: BarChart3, badge: todayVisitorViews || undefined },
     { id: 'products', label: 'Products & Categories', icon: Package, badge: products.length },
     { id: 'inquiries', label: 'Inquiries & Quotes', icon: MessageSquareText, badge: newInquiries || undefined },
@@ -421,10 +430,10 @@ export function AdminDashboardPage() {
             <div className="space-y-6">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
                 {[
+                  { label: 'Messenger Handovers', value: messengerUnreadCount, accent: messengerUnreadCount > 0, target: 'messenger' as NavSection },
                   { label: 'Today Visitors', value: todayVisitorViews, accent: todayVisitorViews > 0, target: 'visitors' as NavSection },
                   { label: 'Total Products', value: products.length, accent: false, target: 'products' as NavSection },
                   { label: 'Published', value: publishedProducts, accent: false, target: 'products' as NavSection },
-                  { label: 'Featured', value: featuredProducts, accent: false, target: 'products' as NavSection },
                   { label: 'New Inquiries', value: newInquiries, accent: newInquiries > 0, target: 'inquiries' as NavSection },
                   { label: 'Active Quotes', value: pendingInquiries, accent: false, target: 'inquiries' as NavSection },
                   { label: 'Job Applications', value: jobApplications.length, accent: newApplications > 0, target: 'careers' as NavSection },
@@ -598,6 +607,18 @@ export function AdminDashboardPage() {
                 )}
               </div>
             </div>
+          )}
+
+          {section === 'messenger' && (
+            <AdminMessengerWorkspace
+              products={products}
+              categories={categories}
+              services={services}
+              faqs={faqs}
+              popupCampaigns={popupCampaigns}
+              onReloadWebsiteData={loadAll}
+              onBackToWebsiteCms={() => setSection('overview')}
+            />
           )}
 
           {section === 'visitors' && (

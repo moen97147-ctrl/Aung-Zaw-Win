@@ -8,6 +8,7 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 
 $CONFIG = require __DIR__ . '/config.php';
+require_once __DIR__ . '/messenger.php';
 
 const COLLECTION_TABLE_MAP = [
     'categories'      => 'categories',
@@ -859,6 +860,10 @@ try {
 
     $pdo = getPdo($CONFIG);
 
+    if (handleMessengerRoutes($pdo, $CONFIG, $route, $method, $segments)) {
+        exit;
+    }
+
     // 3. First-run one-time admin setup (locks permanently once admin row exists)
     if ($route === 'auth/setup' && $method === 'POST') {
         $body = readJsonBody();
@@ -1671,6 +1676,14 @@ try {
             $todayViews = 0;
         }
         $payload['todayVisitorViews'] = $todayViews;
+        $messengerOpen = 0;
+        try {
+            ensureMessengerSchema($pdo);
+            $messengerOpen = (int) $pdo->query("SELECT COUNT(*) FROM messenger_handovers WHERE status IN ('open', 'in_progress')")->fetchColumn();
+        } catch (\Throwable) {
+            $messengerOpen = 0;
+        }
+        $payload['messengerUnreadCount'] = $messengerOpen;
         sendJson(200, $payload);
     }
 

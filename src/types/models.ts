@@ -31,9 +31,11 @@ export interface Product {
   slug: string;
   name: LocalizedText;
   model: string;
+  brand?: string;
   categoryId: string;
   description: LocalizedText;
   price: number;
+  originalPrice?: number;
   currency: 'MMK';
   specifications: ProductSpecifications;
   warranty: LocalizedText;
@@ -42,6 +44,7 @@ export interface Product {
   featured: boolean;
   bestSeller: boolean;
   published: boolean;
+  installationAvailable?: boolean;
   availability: AvailabilityStatus;
   sortOrder: number;
   createdAt?: AppTimestamp | null;
@@ -424,4 +427,176 @@ export interface VisitorAnalyticsData {
   dailyChart: { date: string; views: number; uniqueVisitors: number }[];
   recentVisits: VisitorLogEntry[];
 }
+
+export interface MessengerAiSettings {
+  aiEnabled: boolean;
+  messengerRepliesEnabled: boolean;
+  testingMode: boolean;
+  agentName: string;
+  modelName: 'gemini-4-hydrogen' | 'gemini-4-neon' | 'gemini-3.5-flash-lite';
+  defaultTone: string;
+  systemInstructions: string;
+  fallbackMessageEn: string;
+  fallbackMessageMy: string;
+  handoverKeywords: string[];
+  maxHistoryTurns: number;
+  rateLimitPerMin: number;
+  updatedAt?: AppTimestamp | null;
+}
+
+export interface MessengerKnowledgeItem {
+  id: string;
+  category: string;
+  title: string;
+  contentEn: string;
+  contentMy: string;
+  tags: string;
+  published: boolean;
+  sortOrder: number;
+  updatedAt?: AppTimestamp | null;
+}
+
+export interface MessengerWarrantyItem {
+  id: string;
+  productModel: string;
+  productName: string;
+  warrantyPeriod: string;
+  coverageEn: string;
+  coverageMy: string;
+  exclusionsEn: string;
+  exclusionsMy: string;
+  claimProcessEn: string;
+  claimProcessMy: string;
+  published: boolean;
+  updatedAt?: AppTimestamp | null;
+}
+
+export interface MessengerStaffMember {
+  id: string;
+  name: string;
+  role: string;
+  email: string;
+  phone: string;
+  active: boolean;
+  updatedAt?: AppTimestamp | null;
+}
+
+export type MessengerConversationStatus = 'ai_active' | 'human_handover' | 'resolved';
+export type MessengerHandlingMode = 'ai' | 'human';
+
+export interface MessengerConversation {
+  psid: string;
+  customerName: string;
+  profilePic: string;
+  status: MessengerConversationStatus;
+  handlingMode: MessengerHandlingMode;
+  assignedStaffId: string;
+  assignedStaffName: string;
+  staffNotes: string;
+  lastMessage: string;
+  lastMessageAt: AppTimestamp | null;
+  lastCustomerMessageAt: AppTimestamp | null;
+  within24hWindow: boolean;
+  unreadCount: number;
+  detectedLang: Language;
+  askedTopics: string[];
+  createdAt?: AppTimestamp | null;
+  updatedAt?: AppTimestamp | null;
+}
+
+export interface MessengerMessage {
+  id: number;
+  psid: string;
+  mid: string;
+  senderType: 'customer' | 'ai' | 'staff' | 'system';
+  staffName: string;
+  messageText: string;
+  payloadType: 'text' | 'postback';
+  confidence: string;
+  handoverTriggered: boolean;
+  intent: string;
+  referencedProducts: string[];
+  deliveryStatus: 'received' | 'sent' | 'failed' | 'simulated';
+  apiError: string;
+  createdAt: AppTimestamp | null;
+  customerName?: string;
+  handlingMode?: MessengerHandlingMode;
+  conversationStatus?: MessengerConversationStatus;
+}
+
+export interface MessengerHandoverItem {
+  id: number;
+  psid: string;
+  customerName: string;
+  triggerType: string;
+  reason: string;
+  summary: string;
+  status: 'open' | 'in_progress' | 'resolved';
+  assignedStaffId: string;
+  assignedStaffName: string;
+  createdAt: AppTimestamp | null;
+  updatedAt: AppTimestamp | null;
+}
+
+export interface MessengerSystemLog {
+  id: number;
+  level: 'info' | 'warn' | 'error';
+  source: string;
+  event: string;
+  details: string;
+  createdAt: AppTimestamp | null;
+}
+
+export interface MessengerOverviewData {
+  stats: {
+    totalConversations: number;
+    totalMessagesReceived: number;
+    aiAnsweredConversations: number;
+    humanHandledConversations: number;
+    unansweredQuestions: number;
+  };
+  topAskedProducts: { productId: string; name: string; model: string; count: number }[];
+  recentConversations: MessengerConversation[];
+  aiSettings: MessengerAiSettings;
+  connectionStatus: {
+    geminiConfigured: boolean;
+    metaAppSecretConfigured: boolean;
+    metaPageTokenConfigured: boolean;
+    metaVerifyTokenConfigured: boolean;
+    metaPageIdConfigured: boolean;
+  };
+}
+
+export interface MessengerTestChatResult {
+  ok: boolean;
+  error: string;
+  detectedLang: Language;
+  intent: string;
+  reply: string;
+  confidence: 'high' | 'medium' | 'low';
+  needsHumanHandover: boolean;
+  handoverReason: string;
+  referencedProductIds: string[];
+}
+
+export interface MessengerTestStatusData {
+  secrets: {
+    GEMINI_API_KEY: boolean;
+    META_APP_ID: boolean;
+    META_APP_SECRET: boolean;
+    META_PAGE_ID: boolean;
+    META_PAGE_ACCESS_TOKEN: boolean;
+    META_VERIFY_TOKEN: boolean;
+    META_GRAPH_API_VERSION: string;
+  };
+  metaPing: {
+    checked: boolean;
+    connected: boolean;
+    pageName: string;
+    pageId: string;
+    error: string;
+  };
+  settings: MessengerAiSettings;
+}
+
 
